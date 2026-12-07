@@ -38,14 +38,72 @@ Devica는 사용 목적과 작업 환경에 맞는 **노트북 권장 사양을 
 
 ## 기술 스택
 
-| 구분             | 기술                                                                        |
-|----------------|---------------------------------------------------------------------------|
-| Backend        | Java 21, Spring Boot 4.1, Spring Data JPA, QueryDSL, Flyway, Gradle 9.5.1 |
-| Frontend       | React 19, TypeScript, Vite 8, wouter, Biome, Vitest                       |
-| Database       | MySQL 8.4                                                                 |
-| Infrastructure | Docker, Docker Compose, Vercel(프론트엔드), AWS CodePipeline(백엔드 배포)          |
+### Frontend
+
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![wouter](https://img.shields.io/badge/wouter-3.12-111111?style=for-the-badge)
+![Biome](https://img.shields.io/badge/Biome-2.5-60A5FA?style=for-the-badge&logo=biome&logoColor=white)
+
+### Backend
+
+![Java](https://img.shields.io/badge/Java-21-007396?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-4.1.0-59666C?style=for-the-badge&logo=spring&logoColor=white)
+![Hibernate](https://img.shields.io/badge/Hibernate-7.4-59666C?style=for-the-badge&logo=hibernate&logoColor=white)
+![QueryDSL](https://img.shields.io/badge/QueryDSL-5.1.0-0769AD?style=for-the-badge)
+![Gradle](https://img.shields.io/badge/Gradle-9.5.1-02303A?style=for-the-badge&logo=gradle&logoColor=white)
+
+### Database
+
+![MySQL](https://img.shields.io/badge/MySQL-8.4.x_LTS-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![MySQL Connector/J](https://img.shields.io/badge/MySQL_Connector%2FJ-9.7.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Flyway](https://img.shields.io/badge/Flyway-12.4.0-CC0200?style=for-the-badge&logo=flyway&logoColor=white)
+
+### Test
+
+![JUnit](https://img.shields.io/badge/JUnit-6.0.3-25A162?style=for-the-badge&logo=junit5&logoColor=white)
+![AssertJ](https://img.shields.io/badge/AssertJ-3.27.7-9F2B68?style=for-the-badge)
+![REST Assured](https://img.shields.io/badge/REST_Assured-6.0.0-5AA02C?style=for-the-badge)
+![Vitest](https://img.shields.io/badge/Vitest-5.0-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+
+### Infrastructure
+
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-V2-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+![AWS EC2](https://img.shields.io/badge/AWS-EC2-FF9900?style=for-the-badge&labelColor=232F3E)
+![AWS ALB](https://img.shields.io/badge/AWS-ALB-FF9900?style=for-the-badge&labelColor=232F3E)
+![Amazon RDS](https://img.shields.io/badge/Amazon-RDS-FF9900?style=for-the-badge&labelColor=232F3E)
+![Amazon S3](https://img.shields.io/badge/Amazon-S3-FF9900?style=for-the-badge&labelColor=232F3E)
+![AWS CodePipeline](https://img.shields.io/badge/AWS-CodePipeline-FF9900?style=for-the-badge&labelColor=232F3E)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-DNS-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
+
+### Monitoring · Analytics
+
+![Grafana](https://img.shields.io/badge/Grafana_Cloud-Alloy_1.20-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+![Loki](https://img.shields.io/badge/Loki-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+![Amazon CloudWatch](https://img.shields.io/badge/Amazon-CloudWatch-FF9900?style=for-the-badge&labelColor=232F3E)
+![PostHog](https://img.shields.io/badge/PostHog-1D4AFF?style=for-the-badge&logo=posthog&logoColor=white)
 
 기술을 고른 근거는 [ADR](docs/adr/README.md)에 결정별로 정리되어 있습니다.
+
+<br>
+
+## 아키텍처
+
+<p align="center">
+  <img src="docs/images/system-architecture.webp" width="100%" alt="Devica 시스템 아키텍처. 브라우저는 Vercel(React)로 접속하고, /api 요청은 AWS ALB를 거쳐 private subnet EC2의 Docker Compose 안 Spring Boot로 간다. Spring Boot는 Amazon RDS(MySQL 8.4)를 쓰고, 매일 04:00에 쿠팡 파트너스 API로 가격을 갱신한다. 로그와 지표는 Grafana Alloy가 Grafana Cloud로 보낸다. 백엔드는 GitHub main에서 AWS CodePipeline(CodeBuild, S3, CodeDeploy)으로 배포한다.">
+</p>
+
+- 브라우저는 백엔드 주소를 모릅니다. 화면은 `/api/...`로 호출하고, Vercel이 그 요청을 AWS ALB로 넘깁니다.
+- 제품 이미지는 백엔드를 거치지 않고 브라우저가 Amazon S3에서 직접 받습니다.
+- 가격은 매일 04:00(KST)에 쿠팡 파트너스 API로 다시 확인합니다.
+- 백엔드는 `main` 브랜치에서 AWS CodePipeline으로, 프론트엔드는 Vercel로 배포합니다.
+
+구성마다 그렇게 정한 이유는 [아키텍처 문서](docs/아키텍처.md)에 있습니다.
 
 <br>
 
