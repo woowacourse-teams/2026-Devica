@@ -1,124 +1,17 @@
-<p align="center">
-  <img src="frontend/public/og-preview.png" alt="Devica" width="480">
-</p>
-
-<h3 align="center">DEVICA · 전자제품 추천 서비스</h3>
-
-<h1 align="center">내 작업에 딱 맞는 노트북</h1>
-
-<p align="center">
-  어떤 도구로 어떻게 일하는지 알려 주세요.<br>
-  필요한 사양과 그 이유, 맞는 제품까지 찾아 드려요.
-</p>
-
-<p align="center">
-  <a href="https://devica.co.kr/"><b>Devica 바로가기 →</b></a>
-  &nbsp;·&nbsp;
-  <a href="#로컬에서-실행하기">로컬에서 실행하기</a>
-  &nbsp;·&nbsp;
-  <a href="docs/README.md">프로젝트 문서</a>
-</p>
-
-<br>
-
-## 정보는 넘쳐나는데, 정작 나에게 맞는 노트북은 모르겠다면
-
-<p align="center">
-  <code>유튜브 리뷰</code> <code>벤치마크 점수</code> <code>발열 테스트</code> <code>스펙 비교표</code> <code>16GB면 충분할까?</code> <code>배터리 실측</code><br>
-  <code>맥 vs 윈도우</code> <code>커뮤니티 후기</code> <code>언박싱 영상</code> <code>가성비 순위</code> <code>1TB 꼭 필요할까?</code><br>
-  <code>블로그 후기</code> <code>쇼핑몰 상세 페이지</code> <code>칩 세대별 비교</code> <code>할인 정보</code> <code>추천 목록</code>
-</p>
-
-스펙도 리뷰도 쉽게 찾을 수 있지만, 그중 무엇이 내 작업에 필요한지는 아무도 알려 주지 않아요.
-
-<p align="center">↓</p>
-
-> ✅ **Devica가 내 작업에 맞춰 골라 드려요**
->
-> 넘치는 정보 대신, 내 작업에 필요한 사양과 제품만 추려 드려요.
-
-<br>
-
-## Devica로 고르는 법
-
-### 답하고, 확인하고, 비교하세요.
-
-<table>
-  <tr>
-    <th width="33%">01</th>
-    <th width="33%">02</th>
-    <th width="33%">03</th>
-  </tr>
-  <tr>
-    <td align="center"><b>질문에 답하며 찾아가요</b></td>
-    <td align="center"><b>필요한 사양과 그 이유를 받아요</b></td>
-    <td align="center"><b>맞는 제품을 최저가로 비교해요</b></td>
-  </tr>
-  <tr>
-    <td valign="top">몇 가지 질문에 하나씩 답하다 보면 나에게 맞는 노트북이 좁혀져요. 지금 쓰는 노트북 사양은 몰라도 괜찮아요.</td>
-    <td valign="top">PROCESSOR, MEMORY, STORAGE마다 왜 이만큼 필요한지 설명해 드려요. Mac과 Windows 결과를 함께 볼 수 있어요.</td>
-    <td valign="top">추천 사양이 필터로 채워진 채 제품 목록이 열려요. 판매처별 최저가를 한눈에 비교할 수 있어요.</td>
-  </tr>
-  <tr>
-    <td valign="top"><img src="frontend/src/assets/landing/rec-3-desktop.webp" alt="개발 도구를 묻는 설문 화면"></td>
-    <td valign="top"><img src="frontend/src/assets/landing/rec-4-desktop.webp" alt="Mac과 Windows 권장 사양과 최저가를 보여 주는 제품 추천 결과 화면"></td>
-    <td valign="top"><img src="frontend/src/assets/landing/rec-5-desktop.webp" alt="추천 사양에 맞는 노트북을 최저가와 함께 보여 주는 제품 목록 화면"></td>
-  </tr>
-</table>
-
-<br>
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>❓ 이유까지 설명해요</h3>
-      사양마다 왜 필요한지 알려 주니, 추천을 그대로 믿지 않아도 돼요.
-    </td>
-    <td width="33%" valign="top">
-      <h3>🏷️ 가격은 매일 확인해요</h3>
-      판매처 가격을 매일 다시 확인해, 보이는 최저가가 오래되지 않아요.
-    </td>
-    <td width="33%" valign="top">
-      <h3>💬 남은 고민은 함께</h3>
-      질문 게시판에서 비슷한 환경의 개발자에게 물어볼 수 있어요.
-    </td>
-  </tr>
-</table>
-
-<br>
-
-## Devica를 만든 사람들
-
-<table>
-  <tr>
-    <td align="center" width="200">
-      <a href="https://github.com/Woohyeon-Hong"><img src="https://avatars.githubusercontent.com/Woohyeon-Hong" width="140" alt="밤밤 GitHub 프로필"></a><br>
-      <b>BE</b> | 밤밤<br>
-      <a href="https://github.com/Woohyeon-Hong">@Woohyeon-Hong</a>
-    </td>
-    <td align="center" width="200">
-      <a href="https://github.com/yj9107v"><img src="https://avatars.githubusercontent.com/yj9107v" width="140" alt="와이제리 GitHub 프로필"></a><br>
-      <b>BE</b> | 와이제리<br>
-      <a href="https://github.com/yj9107v">@yj9107v</a>
-    </td>
-    <td align="center" width="200">
-      <a href="https://github.com/bin1225"><img src="https://avatars.githubusercontent.com/bin1225" width="140" alt="라텔 GitHub 프로필"></a><br>
-      <b>BE</b> | 라텔<br>
-      <a href="https://github.com/bin1225">@bin1225</a>
-    </td>
-  </tr>
-</table>
-
-<br>
-
-<h2 align="center">넘치는 정보 대신,<br>내 작업에서 시작하세요.</h2>
-
-<p align="center">어떤 도구로 어떻게 일하는지만 알려 주면, 나머지는 Devica가 정리해 드려요.</p>
+<a href="https://devica.co.kr/">
+  <img src="docs/images/devica-intro.svg" width="100%" alt="DEVICA 전자제품 추천 서비스. 내 작업에 딱 맞는 노트북. 어떤 도구로 어떻게 일하는지 알려 주면 필요한 사양과 그 이유, 맞는 제품까지 찾아 드려요. Devica로 고르는 법: 01 질문에 답하며 찾아가요, 02 필요한 사양과 그 이유를 받아요, 03 맞는 제품을 최저가로 비교해요. 이유까지 설명해요, 가격은 매일 확인해요, 남은 고민은 함께. Devica를 만든 사람들: BE 밤밤, BE 와이제리, BE 라텔.">
+</a>
 
 <p align="center">
   <a href="https://devica.co.kr/"><b>Devica 바로가기 →</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/woowacourse-teams/2026-Devica">Devica 깃허브</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Woohyeon-Hong">밤밤</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/yj9107v">와이제리</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/bin1225">라텔</a>
 </p>
 
 <br>
