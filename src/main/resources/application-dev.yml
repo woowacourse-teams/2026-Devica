@@ -9,6 +9,12 @@ spring:
   jpa:
     show-sql: false
 
+# 톰캣 스레드 지표(tomcat_threads_*)를 노출한다. DB 장애 중 스레드 고갈을 보려는 것이다 (#468)
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true
+
 logging:
   structured:
     format:
