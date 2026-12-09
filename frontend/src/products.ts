@@ -79,8 +79,10 @@ export type Product = {
   brand: string;
   name: string;
   imageUrl: string | null;
-  // 판매 중이거나 일시품절인 판매처가 없으면 비어 온다. 일시품절 판매처는 마지막으로 확인한 가격으로 비교한다.
+  // 판매 중인 판매처의 최저가다. 판매 중인 곳이 없으면 품절 전 마지막 가격 중 최저가이고, 판매처가 없으면 비어 온다.
   minPrice: number | null;
+  // minPrice 를 가져온 판매처의 상태. ON_SALE 이 아니면 품절 전 마지막 가격이다. 상태가 없는 이전 응답은 판매 중으로 본다.
+  priceStatus?: OfferStatus | null;
   specs: ProductSpecItem[];
   // 사양 조건 없이 조회하면 비어 온다.
   specMatch: SpecMatch | null;
@@ -91,13 +93,13 @@ export type SpecMatch = {
   exceededSpecs: string[];
 };
 
-// 서버는 품절·단종 판매처를 빼고 판매 중·일시품절 판매처만 준다.
-export type OfferStatus = 'ON_SALE' | 'TEMPORARILY_SOLD_OUT';
+// 일시품절은 재입고될 수 있는 판매처, 품절·단종은 판매가 끝난 판매처다.
+export type OfferStatus = 'ON_SALE' | 'TEMPORARILY_SOLD_OUT' | 'SOLD_OUT' | 'DISCONTINUED';
 
 export type Offer = {
   id?: number;
   name: string;
-  // 일시품절이면 마지막으로 확인한 가격이다.
+  // 판매 중이 아니면 품절 전 마지막으로 확인한 가격이다.
   price: number;
   purchaseUrl: string;
   checkedAt?: string | null;
@@ -114,7 +116,7 @@ export type ProductDetail = {
   // 설명이 없는 제품이 있다.
   description: string | null;
   specs: ProductSpecItem[];
-  // 판매 중이거나 일시품절인 판매처가 없으면 비어 온다.
+  // 품절·단종 판매처도 함께 온다. 판매처가 없으면 비어 온다.
   offers: Offer[];
 };
 
@@ -266,7 +268,18 @@ export function gpuFilterLabel(tier: GpuTier): string {
   return `${tier.name} GPU 이상`;
 }
 
-// 판매 중이거나 일시품절인 판매처가 없으면 최저가가 비어 온다. 원본에는 없던 상태다.
+// 판매 중이 아닌 판매처에 붙이는 표시. 품절은 일시품절과 헷갈리지 않도록 단종과 같은 '단종'으로 보인다.
+export function soldOutLabel(status: OfferStatus | null | undefined): string | null {
+  if (status === 'TEMPORARILY_SOLD_OUT') {
+    return '일시품절';
+  }
+  if (status === 'SOLD_OUT' || status === 'DISCONTINUED') {
+    return '단종';
+  }
+  return null;
+}
+
+// 판매처가 없으면 최저가가 비어 온다. 원본에는 없던 상태다.
 export function formatPrice(value: number | null): string {
   return value === null ? '가격 정보 없음' : `${value.toLocaleString('ko-KR')}원`;
 }

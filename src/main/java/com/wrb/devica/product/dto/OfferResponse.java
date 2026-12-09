@@ -10,7 +10,7 @@ public record OfferResponse(
     String purchaseUrl,
     LocalDate checkedAt,
     Long id,
-    // ON_SALE 또는 TEMPORARILY_SOLD_OUT. 일시품절이면 price 는 마지막으로 확인한 가격이다.
+    // ON_SALE 이 아니면 price 는 품절 전 마지막으로 확인한 가격이다.
     OfferStatus status
 ) {
     public static OfferResponse from(ProductOffer offer) {

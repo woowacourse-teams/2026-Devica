@@ -25,10 +25,9 @@ public class ProductOfferService {
     private final ProductOfferRepository productOfferRepository;
     private final ProductMinPriceRepository productMinPriceRepository;
 
-    // 상세에 보여줄 판매처. 일시품절 판매처는 마지막 확인 가격과 함께 보여주고, 품절·단종 판매처는 뺀다.
+    // 상세에 보여줄 판매처. 일시품절·품절·단종 판매처도 품절 전 마지막 가격과 상태를 함께 보여준다.
     public List<ProductOffer> findDisplayedOffers(Long productId) {
-        return productOfferRepository.findAllByProductIdAndStatusInOrderByPriceAscIdAsc(
-            productId, List.of(OfferStatus.ON_SALE, OfferStatus.TEMPORARILY_SOLD_OUT));
+        return productOfferRepository.findAllByProductIdOrderByPriceAscIdAsc(productId);
     }
 
     // 일시품절은 재입고될 수 있어 갱신 대상에 넣는다. 품절·단종은 판매가 끝나 확인하지 않는다.

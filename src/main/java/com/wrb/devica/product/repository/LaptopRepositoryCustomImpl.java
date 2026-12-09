@@ -13,6 +13,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.wrb.devica.product.domain.ColorGamut;
 import com.wrb.devica.product.domain.CpuTier;
 import com.wrb.devica.product.domain.GpuTier;
+import com.wrb.devica.product.domain.OfferStatus;
 import com.wrb.devica.product.domain.Os;
 import com.wrb.devica.product.dto.LaptopSearchCondition;
 import com.wrb.devica.product.dto.ProductSummaryRow;
@@ -139,6 +140,7 @@ public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
             laptop.name,
             laptop.imageKey,
             productMinPrice.minPrice,
+            productMinPrice.status,
             laptop.os,
             cpu.name,
             cpu.score,
@@ -162,6 +164,7 @@ public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
         };
     }
 
+    // 추천 결과의 '살 수 있는 최저가'다. 판매 중인 곳이 없어 품절 전 마지막 가격을 보여주는 제품은 비교하지 않는다.
     @Override
     public Long findMinPrice(LaptopSearchCondition condition) {
         return queryFactory
@@ -171,6 +174,7 @@ public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
             .join(laptop.cpu, cpu)
             .join(laptop.gpu, gpu)
             .where(conditions(condition))
+            .where(productMinPrice.status.eq(OfferStatus.ON_SALE))
             .fetchOne();
     }
 

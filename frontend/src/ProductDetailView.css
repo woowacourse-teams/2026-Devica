@@ -172,7 +172,7 @@
     background: var(--divider);
 }
 
-/* 최저가 판매처가 일시품절이면 이름 옆에 상태를 붙여 지금 살 수 있는 가격과 구분한다. */
+/* 판매 중인 곳이 없어 최저가가 품절 전 가격이면 판매처 이름 옆에 상태를 붙여 지금 살 수 있는 가격과 구분한다. */
 .product-detail__sold-out {
     margin-left: var(--space-8);
     border-radius: var(--radius-pill);

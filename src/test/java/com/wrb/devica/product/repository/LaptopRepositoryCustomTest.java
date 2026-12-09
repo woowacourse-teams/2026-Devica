@@ -352,7 +352,7 @@ class LaptopRepositoryCustomTest {
     }
 
     @Test
-    void 판매_중인_오퍼가_없어도_조회하고_일시품절_오퍼만_있으면_마지막_확인_가격을_최저가로_둔다() {
+    void 판매_중인_판매처가_없으면_품절_전_마지막_가격_중_최저가를_그_판매처_상태와_함께_둔다() {
         // given
         onSaleLaptop(laptop().name("판매중"));
         laptopOf(laptop().name("오퍼없음"));
@@ -365,18 +365,31 @@ class LaptopRepositoryCustomTest {
         Laptop soldOut = laptopOf(laptop().name("품절"));
         productOfferRepository.save(offer().product(soldOut).price(900_000L).status(OfferStatus.SOLD_OUT).build());
         minPriceRefresher.refresh(soldOut.getId());
+        Laptop tied = laptopOf(laptop().name("같은가격"));
+        productOfferRepository.save(offer().product(tied).price(800_000L).status(OfferStatus.SOLD_OUT).build());
+        productOfferRepository.save(offer().product(tied).price(800_000L)
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
+        minPriceRefresher.refresh(tied.getId());
+        Laptop mixed = laptopOf(laptop().name("판매중우선"));
+        productOfferRepository.save(offer().product(mixed).price(2_000_000L).status(OfferStatus.ON_SALE).build());
+        productOfferRepository.save(offer().product(mixed).price(700_000L).status(OfferStatus.SOLD_OUT).build());
+        productOfferRepository.save(offer().product(mixed).price(600_000L)
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
+        minPriceRefresher.refresh(mixed.getId());
 
         // when
         Slice<ProductSummaryRow> found = findLaptops(0, 10);
 
         // then
         assertThat(found.getContent())
-            .extracting(ProductSummaryRow::name, ProductSummaryRow::minPrice)
+            .extracting(ProductSummaryRow::name, ProductSummaryRow::minPrice, ProductSummaryRow::priceStatus)
             .containsExactly(
-                tuple("판매중", DEFAULT_PRICE),
-                tuple("오퍼없음", null),
-                tuple("일시품절", 1_500_000L),
-                tuple("품절", null)
+                tuple("판매중", DEFAULT_PRICE, OfferStatus.ON_SALE),
+                tuple("오퍼없음", null, null),
+                tuple("일시품절", 1_000_000L, OfferStatus.DISCONTINUED),
+                tuple("품절", 900_000L, OfferStatus.SOLD_OUT),
+                tuple("같은가격", 800_000L, OfferStatus.TEMPORARILY_SOLD_OUT),
+                tuple("판매중우선", 2_000_000L, OfferStatus.ON_SALE)
             );
     }
 

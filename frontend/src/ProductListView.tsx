@@ -25,6 +25,7 @@ import {
   type SortType,
   STORAGE_STEPS,
   searchingLine,
+  soldOutLabel,
   specCondition,
   validTier,
 } from './products';
@@ -663,6 +664,8 @@ function ProductCard({
   onDetail: (productId: number) => void;
 }) {
   const match = showsMatch ? product.specMatch : null;
+  // 판매 중인 곳이 없어 품절 전 마지막 가격을 보여 줄 때만 상태를 붙인다.
+  const soldOut = product.minPrice === null ? null : soldOutLabel(product.priceStatus);
   const specs = CARD_SPECS.map((code) => ({ code, label: cardSpecLabel(product, code) })).filter(
     ({ label }) => label !== '',
   );
@@ -703,7 +706,10 @@ function ProductCard({
         </ul>
         <p className="product-card__price">
           <span>최저가</span>
-          <strong>{formatPrice(product.minPrice)}</strong>
+          <b className="product-card__amount">
+            <strong>{formatPrice(product.minPrice)}</strong>
+            {soldOut !== null && <small className="product-card__sold-out">{soldOut}</small>}
+          </b>
         </p>
       </div>
     </a>

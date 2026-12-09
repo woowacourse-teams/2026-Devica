@@ -556,6 +556,23 @@ html:has(.product-filter-sheet[open]) {
     font-size: 18px;
 }
 
+/* 가격과 상태 표시를 한 덩어리로 묶어 데스크톱의 양끝 정렬에서도 붙어 있게 한다. */
+.product-card__amount {
+    font-weight: inherit;
+}
+
+/* 판매 중인 곳이 없어 품절 전 가격을 보여 줄 때 가격 옆에 상태를 붙여 지금 살 수 있는 가격과 구분한다. */
+.product-card__sold-out {
+    margin-left: var(--space-8);
+    border-radius: var(--radius-pill);
+    padding: 2px var(--space-8);
+    color: var(--text);
+    background: var(--divider);
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
 /* 목록 상태. */
 .product-list-status {
     margin: 0;

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.wrb.devica.product.infra.coupang.CoupangProductUrl;
 import java.util.List;
 import java.util.Map;
+import org.assertj.core.groups.Tuple;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.Test;
@@ -100,7 +101,7 @@ public class FlywayMigrationTest {
     }
 
     @Test
-    void 숨김을_일시품절로_옮기고_일시품절_판매처를_포함해_모든_제품의_최저가를_다시_계산한다() {
+    void 숨김을_일시품절로_옮기고_판매_중인_곳이_없으면_품절_전_마지막_가격으로_모든_제품의_가격을_다시_계산한다() {
         try {
             // given: V1.32 이전 기준으로 판매 중 판매처만 최저가에 들어가 있다.
             migrateTo("1.29");
@@ -122,9 +123,9 @@ public class FlywayMigrationTest {
             // then
             assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM product_offer WHERE status = 'HIDDEN'", Integer.class)).isZero();
-            assertThat(minPriceOf(mixed)).containsExactly(3_000_000L);
-            assertThat(minPriceOf(soldOutOnly)).isEmpty();
-            assertThat(minPriceOf(hiddenOnly)).containsExactly(800_000L);
+            assertThat(priceOf(mixed)).containsExactly(tuple(3_700_000L, "ON_SALE"));
+            assertThat(priceOf(soldOutOnly)).containsExactly(tuple(900_000L, "SOLD_OUT"));
+            assertThat(priceOf(hiddenOnly)).containsExactly(tuple(800_000L, "TEMPORARILY_SOLD_OUT"));
         } finally {
             flyway.clean();
             flyway.migrate();
@@ -291,6 +292,11 @@ public class FlywayMigrationTest {
             INSERT INTO product_offer (product_id, name, price, purchase_url, status, created_at, updated_at)
             VALUES (?, '학생복지스토어', ?, 'https://example.com', ?, NOW(), NOW())
             """, productId, price, status);
+    }
+
+    private List<Tuple> priceOf(long productId) {
+        return jdbcTemplate.query("SELECT min_price, status FROM product_min_price WHERE product_id = ?",
+            (rs, rowNum) -> tuple(rs.getLong("min_price"), rs.getString("status")), productId);
     }
 
     private List<Long> minPriceOf(long productId) {

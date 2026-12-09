@@ -136,7 +136,7 @@ test('HTTP 링크도 제공하고 확인 날짜를 브라우저 시간대로 변
   expect(date?.getAttribute('datetime')).toBe('2026-01-01');
 });
 
-test('일시품절 판매처는 일시품절 표시와 마지막 확인 가격을 함께 보여 주고 더 싸면 최저가로 표시한다', async () => {
+test('판매 중인 곳이 있으면 더 싼 일시품절 판매처는 아래에 상태·마지막 가격과 함께 두고 최저가로 견주지 않는다', async () => {
   // given
   const offers: Offer[] = [
     quote({ id: 1, name: '학생복지스토어', price: 3_700_000, status: 'ON_SALE' }),
@@ -148,16 +148,67 @@ test('일시품절 판매처는 일시품절 표시와 마지막 확인 가격�
 
   // then
   const rows = screen.getAllByRole('listitem');
-  const soldOut = within(rows[0]);
+  expect(within(rows[0]).getByText('학생복지스토어')).toBeTruthy();
+  expect(within(rows[0]).queryByText('일시품절')).toBeNull();
+  const soldOut = within(rows[1]);
   expect(soldOut.getByText('쿠팡')).toBeTruthy();
   expect(soldOut.getByText('일시품절')).toBeTruthy();
   expect(soldOut.getByText('품절 전 마지막으로 확인한 가격')).toBeTruthy();
   expect(soldOut.getByText('3,500,000원')).toBeTruthy();
+  expect(soldOut.queryByText('최저가')).toBeNull();
   const link = soldOut.getByRole('link', { name: '쿠팡 판매처 보기 (일시품절, 새 창)' });
   expect(link.className).not.toContain('button--primary');
-  expect(within(rows[1]).queryByText('일시품절')).toBeNull();
-  expect(document.querySelector('.product-detail__price strong')?.textContent).toBe('3,500,000원');
-  expect(document.querySelector('.product-detail__source')?.textContent).toBe('쿠팡일시품절');
+  expect(document.querySelector('.product-detail__price strong')?.textContent).toBe('3,700,000원');
+  expect(document.querySelector('.product-detail__source')?.textContent).toBe('학생복지스토어');
+});
+
+test.each(['SOLD_OUT', 'DISCONTINUED'] as const)(
+  '%s 판매처는 단종 표시와 품절 전 마지막 가격을 함께 보여 준다',
+  async (status) => {
+    // when
+    await show([
+      quote({ id: 1, name: '당근', price: 1_500_000, status: 'ON_SALE' }),
+      quote({ id: 2, name: '쿠팡', price: 1_000_000, status }),
+    ]);
+
+    // then
+    const rows = screen.getAllByRole('listitem');
+    const soldOut = within(rows[1]);
+    expect(soldOut.getByText('단종')).toBeTruthy();
+    expect(soldOut.getByText('품절 전 마지막으로 확인한 가격')).toBeTruthy();
+    expect(soldOut.getByText('1,000,000원')).toBeTruthy();
+    expect(soldOut.getByRole('link', { name: '쿠팡 판매처 보기 (단종, 새 창)' })).toBeTruthy();
+    expect(document.querySelector('.product-detail__source')?.textContent).toBe('당근');
+    expect(document.querySelector('.product-detail__price strong')?.textContent).toBe('1,500,000원');
+  },
+);
+
+test('판매 중인 곳이 없으면 품절 전 마지막 가격 중 가장 싼 곳을 그 상태와 함께 최저가로 보여 준다', async () => {
+  // when
+  await show([
+    quote({ id: 1, name: '학생복지스토어', price: 1_300_000, status: 'TEMPORARILY_SOLD_OUT' }),
+    quote({ id: 2, name: '쿠팡', price: 1_100_000, status: 'SOLD_OUT' }),
+  ]);
+
+  // then
+  expect(document.querySelector('.product-detail__price strong')?.textContent).toBe('1,100,000원');
+  expect(document.querySelector('.product-detail__source')?.textContent).toBe('쿠팡단종');
+  const rows = screen.getAllByRole('listitem');
+  expect(within(rows[0]).getByText('최저가')).toBeTruthy();
+  expect(within(rows[0]).getByRole('link').className).not.toContain('button--primary');
+});
+
+test('품절 전 가격이 같으면 재입고될 수 있는 일시품절 판매처를 먼저 보여 준다', async () => {
+  // when
+  await show([
+    quote({ id: 1, name: '쿠팡', status: 'SOLD_OUT' }),
+    quote({ id: 2, name: '학생복지스토어', status: 'TEMPORARILY_SOLD_OUT' }),
+  ]);
+
+  // then
+  const rows = screen.getAllByRole('listitem');
+  expect(within(rows[0]).getByText('학생복지스토어')).toBeTruthy();
+  expect(document.querySelector('.product-detail__sold-out')?.textContent).toBe('일시품절');
 });
 
 test('판매처가 모두 일시품절이어도 마지막 확인 가격을 최저가로 보여 준다', async () => {

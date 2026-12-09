@@ -12,14 +12,17 @@ public interface ProductMinPriceRepository extends JpaRepository<ProductMinPrice
     @Query(value = "DELETE FROM product_min_price WHERE product_id = :productId", nativeQuery = true)
     void deleteForProduct(@Param("productId") Long productId);
 
-    // 일시품절 판매처는 마지막 확인 가격으로 함께 비교한다. 품절·단종 판매처는 제외한다.
+    // 판매 중인 판매처가 있으면 그중 최저가를 쓰고, 품절·단종 판매처의 가격은 비교하지 않는다.
+    // 판매 중인 곳이 없으면 일시품절·품절·단종 판매처의 품절 전 마지막 가격 중 최저가를 쓴다. 같은 가격이면 재입고될 수 있는 일시품절을 먼저 둔다.
+    // V1.32 마이그레이션의 전체 재계산과 같은 순서다.
     @Modifying
     @Query(value = """
-        INSERT INTO product_min_price (product_id, min_price)
-        SELECT product_id, MIN(price)
+        INSERT INTO product_min_price (product_id, min_price, status)
+        SELECT product_id, price, status
         FROM product_offer
-        WHERE product_id = :productId AND status IN ('ON_SALE', 'TEMPORARILY_SOLD_OUT')
-        GROUP BY product_id
+        WHERE product_id = :productId
+        ORDER BY status <> 'ON_SALE', price, status <> 'TEMPORARILY_SOLD_OUT', id
+        LIMIT 1
         """, nativeQuery = true)
     void insertForProduct(@Param("productId") Long productId);
 

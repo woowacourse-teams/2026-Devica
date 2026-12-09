@@ -6,6 +6,7 @@ import static com.wrb.devica.fixture.LaptopFixture.laptop;
 import static com.wrb.devica.fixture.ProductOfferFixture.offer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.doAnswer;
 
 import com.wrb.devica.category.domain.ProductCategory;
@@ -14,6 +15,7 @@ import com.wrb.devica.category.repository.ProductCategoryRepository;
 import com.wrb.devica.common.JpaSliceTest;
 import com.wrb.devica.product.domain.Laptop;
 import com.wrb.devica.product.domain.OfferStatus;
+import com.wrb.devica.product.domain.ProductMinPrice;
 import com.wrb.devica.product.domain.ProductOffer;
 import com.wrb.devica.product.domain.Seller;
 import com.wrb.devica.product.dto.PriceRefreshTarget;
@@ -75,7 +77,7 @@ class ProductOfferServiceTest {
     private PlatformTransactionManager transactionManager;
 
     @Test
-    void 판매_중이거나_일시품절인_판매처를_가격_오름차순으로_반환하고_품절_단종_판매처는_뺀다() {
+    void 상세_판매처는_품절_단종_판매처까지_모두_가격_오름차순으로_반환한다() {
         // given
         Laptop laptop = laptopRepository.save(laptop()
             .category(productCategoryRepository.save(ProductCategory.from(ProductCategoryCode.LAPTOP)))
@@ -92,8 +94,13 @@ class ProductOfferServiceTest {
 
         // when & then
         assertThat(productOfferService.findDisplayedOffers(laptop.getId()))
-            .extracting(ProductOffer::getPrice)
-            .containsExactly(2_500_000L, 2_850_000L, 2_990_000L);
+            .extracting(ProductOffer::getPrice, ProductOffer::getStatus)
+            .containsExactly(
+                tuple(1_900_000L, OfferStatus.DISCONTINUED),
+                tuple(2_000_000L, OfferStatus.SOLD_OUT),
+                tuple(2_500_000L, OfferStatus.TEMPORARILY_SOLD_OUT),
+                tuple(2_850_000L, OfferStatus.ON_SALE),
+                tuple(2_990_000L, OfferStatus.ON_SALE));
     }
 
     @Test
@@ -146,7 +153,7 @@ class ProductOfferServiceTest {
     }
 
     @Test
-    void 다른_판매처나_일시품절_판매처가_더_저렴하면_그_가격을_최저가로_유지하고_품절_가격은_제외한다() {
+    void 판매_중인_판매처가_있으면_더_싼_일시품절_품절_가격은_비교하지_않는다() {
         // given
         Laptop laptop = saveLaptop();
         ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
@@ -162,7 +169,9 @@ class ProductOfferServiceTest {
         flushAndClear();
 
         // then
-        assertThat(productMinPriceRepository.findById(laptop.getId()).orElseThrow().getMinPrice()).isEqualTo(500_000L);
+        ProductMinPrice minPrice = productMinPriceRepository.findById(laptop.getId()).orElseThrow();
+        assertThat(minPrice.getMinPrice()).isEqualTo(900_000L);
+        assertThat(minPrice.getStatus()).isEqualTo(OfferStatus.ON_SALE);
     }
 
     @Test

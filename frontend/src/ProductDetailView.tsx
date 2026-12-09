@@ -4,7 +4,14 @@ import coupang from './assets/sellers/coupang.png';
 import daangn from './assets/sellers/daangn.png';
 import univstore from './assets/sellers/univstore.png';
 import { ProductImage } from './ProductImage';
-import { fetchProduct, formatPrice, type Offer, type ProductDetail, ProductNotFoundError } from './products';
+import {
+  fetchProduct,
+  formatPrice,
+  type Offer,
+  type ProductDetail,
+  ProductNotFoundError,
+  soldOutLabel,
+} from './products';
 import './ProductDetailView.css';
 
 // 원본 상세는 GPU 를 뺀 넷만 보여준다. 서버는 코어 수·화면 크기·무게까지 주지만 원본에 없는 항목이다.
@@ -84,15 +91,18 @@ export function ProductDetailView({ productId, notFound, backLabel, onBack }: Pr
   }
 
   const description = product.description ?? '';
-  // 싼 곳이 위로 오게 둔다. 판매처를 한눈에 견주는 것이 이 목록의 목적이다.
-  // 일시품절 판매처도 마지막 확인 가격으로 견준다. 가격이 같으면 지금 살 수 있는 판매 중인 곳을 먼저 둔다.
+  // 판매 중인 곳을 먼저 싼 순으로 두고, 그 아래에 품절·단종 판매처를 품절 전 마지막 가격의 싼 순으로 둔다.
+  // 판매 중인 곳이 있으면 품절 가격은 최저가로 견주지 않는다. 목록 가격과 같은 기준이다.
+  // 품절 가격이 같으면 재입고될 수 있는 일시품절을 먼저 둔다.
   const offers = [...product.offers].sort(
     (one, other) =>
-      one.price - other.price ||
       Number(isSoldOut(one)) - Number(isSoldOut(other)) ||
+      one.price - other.price ||
+      Number(one.status !== 'TEMPORARILY_SOLD_OUT') - Number(other.status !== 'TEMPORARILY_SOLD_OUT') ||
       (one.id ?? Number.MAX_SAFE_INTEGER) - (other.id ?? Number.MAX_SAFE_INTEGER),
   );
   const lowest: Offer | undefined = offers[0];
+  const lowestLabel = lowest === undefined ? null : soldOutLabel(lowest.status);
 
   return (
     <section
@@ -121,7 +131,7 @@ export function ProductDetailView({ productId, notFound, backLabel, onBack }: Pr
               {lowest !== undefined && (
                 <b className="product-detail__source">
                   {lowest.name}
-                  {isSoldOut(lowest) && <span className="product-detail__sold-out">일시품절</span>}
+                  {lowestLabel !== null && <span className="product-detail__sold-out">{lowestLabel}</span>}
                 </b>
               )}
             </div>
@@ -138,7 +148,9 @@ export function ProductDetailView({ productId, notFound, backLabel, onBack }: Pr
               {offers.map((offer) => (
                 <OfferRow
                   offer={offer}
-                  lowest={offer.price === lowest?.price}
+                  lowest={
+                    lowest !== undefined && offer.price === lowest.price && isSoldOut(offer) === isSoldOut(lowest)
+                  }
                   key={offer.id ?? `${offer.name}:${offer.purchaseUrl}:${offer.price}`}
                 />
               ))}
@@ -163,23 +175,23 @@ export function ProductDetailView({ productId, notFound, backLabel, onBack }: Pr
 }
 
 function isSoldOut(offer: Offer): boolean {
-  return offer.status === 'TEMPORARILY_SOLD_OUT';
+  return soldOutLabel(offer.status) !== null;
 }
 
 function OfferRow({ offer, lowest }: { offer: Offer; lowest: boolean }) {
   const url = webUrl(offer.purchaseUrl);
   const logo = SELLER_LOGOS[offer.name];
   const date = offer.checkedAt && /^\d{4}-\d{2}-\d{2}$/.test(offer.checkedAt) ? offer.checkedAt : null;
-  const soldOut = isSoldOut(offer);
-  // 일시품절 판매처가 최저가여도 지금 살 수 있는 곳처럼 구매 버튼을 강조하지 않는다.
-  const primary = lowest && !soldOut;
+  const label = soldOutLabel(offer.status);
+  // 품절 판매처가 최저가여도 지금 살 수 있는 곳처럼 구매 버튼을 강조하지 않는다.
+  const primary = lowest && label === null;
   return (
     <li className={lowest ? 'product-offer product-offer--lowest' : 'product-offer'}>
       <div className="product-offer__name">
         {logo && <img className="product-offer__logo" src={logo} alt="" width={24} height={24} />}
         <strong>{offer.name}</strong>
         {lowest && <span className="product-offer__badge">최저가</span>}
-        {soldOut && <span className="product-offer__badge product-offer__badge--sold-out">일시품절</span>}
+        {label !== null && <span className="product-offer__badge product-offer__badge--sold-out">{label}</span>}
       </div>
       <div className="product-offer__details">
         <p className="product-offer__context">
@@ -191,7 +203,7 @@ function OfferRow({ offer, lowest }: { offer: Offer; lowest: boolean }) {
             '확인일 미기록'
           )}
         </p>
-        {soldOut && <p className="product-offer__context">품절 전 마지막으로 확인한 가격</p>}
+        {label !== null && <p className="product-offer__context">품절 전 마지막으로 확인한 가격</p>}
         {offer.name === '당근' && <p className="product-offer__context">미개봉 매물 참고가 · 검색 결과로 이동</p>}
       </div>
       <strong className="product-offer__price">{formatPrice(offer.price)}</strong>
@@ -201,7 +213,9 @@ function OfferRow({ offer, lowest }: { offer: Offer; lowest: boolean }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={soldOut ? `${offer.name} 판매처 보기 (일시품절, 새 창)` : `${offer.name} 판매처 보기 (새 창)`}
+          aria-label={
+            label !== null ? `${offer.name} 판매처 보기 (${label}, 새 창)` : `${offer.name} 판매처 보기 (새 창)`
+          }
         >
           <span className="product-offer__buy-prefix">판매처 </span>보기
           <span aria-hidden="true">↗</span>
