@@ -8,15 +8,12 @@ import static com.wrb.devica.product.domain.QProductMinPrice.productMinPrice;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.wrb.devica.product.domain.ColorGamut;
 import com.wrb.devica.product.domain.CpuTier;
 import com.wrb.devica.product.domain.GpuTier;
-import com.wrb.devica.product.domain.OfferStatus;
 import com.wrb.devica.product.domain.Os;
-import com.wrb.devica.product.domain.QProductOffer;
 import com.wrb.devica.product.dto.LaptopSearchCondition;
 import com.wrb.devica.product.dto.ProductSummaryRow;
 import com.wrb.devica.product.dto.QProductSummaryRow;
@@ -180,14 +177,13 @@ public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
             .select(laptop.brand)
             .distinct()
             .from(laptop)
-            .where(osEq(os), visibleProduct())
+            .where(osEq(os))
             .orderBy(laptop.brand.asc())
             .fetch();
     }
 
     private Predicate[] conditions(LaptopSearchCondition condition) {
         return new Predicate[]{
-            visibleProduct(),
             osEq(condition.os()),
             cpuTierAtLeast(condition.cpuTier()),
             colorGamutAtLeast(condition.colorGamut()),
@@ -199,14 +195,6 @@ public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
             minPriceGoe(condition.minPrice()),
             minPriceLoe(condition.maxPrice())
         };
-    }
-
-    private BooleanExpression visibleProduct() {
-        QProductOffer offer = new QProductOffer("visibilityOffer");
-        return JPAExpressions.selectOne().from(offer)
-            .where(offer.productId.eq(laptop.id), offer.status.eq(OfferStatus.HIDDEN)).notExists()
-            .or(JPAExpressions.selectOne().from(offer)
-                .where(offer.productId.eq(laptop.id), offer.status.eq(OfferStatus.ON_SALE)).exists());
     }
 
     private BooleanExpression osEq(Os os) {

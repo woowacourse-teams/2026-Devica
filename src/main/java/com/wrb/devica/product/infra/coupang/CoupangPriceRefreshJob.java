@@ -106,10 +106,10 @@ public class CoupangPriceRefreshJob {
     }
 
     private Attempt defer(PriceRefreshTarget target, String reason, long started, SearchInspection inspection) {
-        if (target.status() == OfferStatus.HIDDEN && "NO_MATCH".equals(reason)) {
-            resultLog(target, "HIDDEN_UNCHANGED", "NONE", started, inspection)
-                .log("쿠팡 숨김 상품 유지: 검색 후보에 기준 ID 없음");
-            return Attempt.HIDDEN_UNCHANGED;
+        if (target.status() == OfferStatus.TEMPORARILY_SOLD_OUT && "NO_MATCH".equals(reason)) {
+            resultLog(target, "TEMPORARILY_SOLD_OUT_UNCHANGED", "NONE", started, inspection)
+                .log("쿠팡 일시품절 상품 유지: 검색 후보에 기준 ID 없음");
+            return Attempt.TEMPORARILY_SOLD_OUT_UNCHANGED;
         }
         // 검색 상위 후보에 없다는 사실만으로 판매 종료나 다른 상품이라고 판단할 수 없다.
         resultLog(target, reason, "NONE", started, inspection).log("쿠팡 가격 갱신 보류: 판매처 링크 확인 필요");
@@ -179,9 +179,10 @@ public class CoupangPriceRefreshJob {
         int updated = (int) attempts.stream().filter(Attempt::updated).count();
         int unchanged = (int) attempts.stream().filter(Attempt::unchanged).count();
         int restored = (int) attempts.stream().filter(Attempt::restored).count();
-        int hiddenUnchanged = (int) attempts.stream().filter(Attempt::hiddenUnchanged).count();
-        return new Summary(updated, unchanged, attempts.size() - updated - unchanged - hiddenUnchanged,
-            total - attempts.size(), 0, restored, hiddenUnchanged);
+        int temporarilySoldOutUnchanged =
+            (int) attempts.stream().filter(Attempt::temporarilySoldOutUnchanged).count();
+        return new Summary(updated, unchanged, attempts.size() - updated - unchanged - temporarilySoldOutUnchanged,
+            total - attempts.size(), restored, temporarilySoldOutUnchanged);
     }
 
     private void logNotAttempted(PriceRefreshTarget target) {
@@ -202,9 +203,8 @@ public class CoupangPriceRefreshJob {
             .addKeyValue("price_refresh.unchanged", summary.unchanged())
             .addKeyValue("price_refresh.deferred", summary.deferred())
             .addKeyValue("price_refresh.not_attempted", summary.notAttempted())
-            .addKeyValue("price_refresh.hidden", summary.hidden())
             .addKeyValue("price_refresh.restored", summary.restored())
-            .addKeyValue("price_refresh.hidden_unchanged", summary.hiddenUnchanged());
+            .addKeyValue("price_refresh.temporarily_sold_out_unchanged", summary.temporarilySoldOutUnchanged());
     }
 
     private void logFailure(RuntimeException exception, long started) {
@@ -250,10 +250,11 @@ public class CoupangPriceRefreshJob {
             .addKeyValue("product.url", publicBaseUrl + "/products/" + target.productId());
     }
 
-    private record Attempt(boolean updated, boolean unchanged, boolean restored, boolean stop, boolean hiddenUnchanged) {
+    private record Attempt(boolean updated, boolean unchanged, boolean restored, boolean stop,
+                           boolean temporarilySoldOutUnchanged) {
 
         private static final Attempt DEFERRED = new Attempt(false, false, false, false, false);
-        private static final Attempt HIDDEN_UNCHANGED = new Attempt(false, false, false, false, true);
+        private static final Attempt TEMPORARILY_SOLD_OUT_UNCHANGED = new Attempt(false, false, false, false, true);
     }
 
     private record Candidate(CoupangProductSearchClient.Product product, CoupangProductUrl identifiers) {
@@ -319,25 +320,24 @@ public class CoupangPriceRefreshJob {
         }
     }
 
-    // hidden은 이전 로그와의 호환을 위해 유지하며, 자동 숨김을 하지 않으므로 항상 0이다.
-    // restored는 이미 숨겨진 상품을 다시 확인한 경우로 updated + unchanged에 포함된다.
-    // hiddenUnchanged는 정상적인 숨김 유지이며, 가격 확인 성공에는 포함하지 않는다.
-    public record Summary(int updated, int unchanged, int deferred, int notAttempted, int hidden, int restored,
-                          int hiddenUnchanged) {
+    // restored는 일시품절 상품을 다시 확인해 판매 중으로 되돌린 경우로 updated + unchanged에 포함된다.
+    // temporarilySoldOutUnchanged는 정상적인 일시품절 유지이며, 가격 확인 성공에는 포함하지 않는다.
+    public record Summary(int updated, int unchanged, int deferred, int notAttempted, int restored,
+                          int temporarilySoldOutUnchanged) {
 
         public int success() {
             return updated + unchanged;
         }
 
         public int total() {
-            return success() + hiddenUnchanged + deferred + notAttempted;
+            return success() + temporarilySoldOutUnchanged + deferred + notAttempted;
         }
 
         public String outcome() {
             if (total() == 0) {
                 return "NO_TARGETS";
             }
-            if (success() + hiddenUnchanged == 0) {
+            if (success() + temporarilySoldOutUnchanged == 0) {
                 return "FAILED";
             }
             if (deferred + notAttempted == 0) {

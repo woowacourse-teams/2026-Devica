@@ -61,8 +61,8 @@ class CoupangPriceRefreshJobTest {
     private static final PriceRefreshTarget FIRST = target(1L, 10L, "MDH74KH/A");
     private static final PriceRefreshTarget SECOND = target(2L, 20L, "SECOND");
     private static final PriceRefreshTarget THIRD = target(3L, 30L, "THIRD");
-    private static final PriceRefreshTarget HIDDEN = new PriceRefreshTarget(4L, 40L, "HIDDEN", "56",
-        "https://www.coupang.com/vp/products/999?vendorItemId=56", 1_000_000L, OfferStatus.HIDDEN);
+    private static final PriceRefreshTarget TEMPORARILY_SOLD_OUT_TARGET = new PriceRefreshTarget(4L, 40L, "TEMP-SOLD-OUT", "56",
+        "https://www.coupang.com/vp/products/999?vendorItemId=56", 1_000_000L, OfferStatus.TEMPORARILY_SOLD_OUT);
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-26T16:00:00Z"), ZoneId.of("Asia/Seoul"));
     private final List<Long> pauses = new ArrayList<>();
@@ -99,7 +99,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0));
         verify(offers).refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT);
         assertThat(pauses).isEmpty();
     }
@@ -165,7 +165,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0));
         verify(offers).refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT);
     }
 
@@ -178,7 +178,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(FIRST, 1_000_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UNCHANGED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 0, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 0, 0, 0, 0));
         verify(offers).refreshCoupangPrice(FIRST, 1_000_000L, CHECKED_AT);
     }
 
@@ -189,7 +189,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.SKIPPED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0));
     }
 
     @ParameterizedTest
@@ -202,7 +202,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 1, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 1, 0, 0));
         verify(offers).refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT);
         verify(offers, never()).refreshCoupangPrice(eq(SECOND), anyLong(), any());
         verify(offers, never()).refreshCoupangPrice(eq(THIRD), anyLong(), any());
@@ -213,28 +213,28 @@ class CoupangPriceRefreshJobTest {
     @ValueSource(strings = {"1", "403", "429"})
     void API_거절_후에도_나머지_상품을_끝까지_처리하고_결과를_빠짐없이_기록한다(String responseCode) {
         // given
-        List<PriceRefreshTarget> targets = List.of(FIRST, SECOND, HIDDEN, THIRD);
+        List<PriceRefreshTarget> targets = List.of(FIRST, SECOND, TEMPORARILY_SOLD_OUT_TARGET, THIRD);
         when(offers.findCoupangPriceRefreshTargets()).thenReturn(targets);
         server.expect(requestTo(searchUrl(FIRST))).andRespond(withSuccess(
             "{\"rCode\":\"%s\",\"rMessage\":\"sensitive-server-body\"}".formatted(responseCode),
             MediaType.APPLICATION_JSON));
         respond(SECOND, product(MATCHING_URL, 2_100_000L));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
         respond(THIRD, product(MATCHING_URL, THIRD.price()));
         when(offers.refreshCoupangPrice(SECOND, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
         when(offers.refreshCoupangPrice(THIRD, THIRD.price(), CHECKED_AT)).thenReturn(PriceRefreshResult.UNCHANGED);
 
         // when
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 1, 1, 0, 0, 0, 1)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 1, 1, 0, 0, 1)));
 
         // then
-        assertRunResults(events, targets, List.of("API_FAILURE", "UPDATED", "HIDDEN_UNCHANGED", "UNCHANGED"));
+        assertRunResults(events, targets, List.of("API_FAILURE", "UPDATED", "TEMPORARILY_SOLD_OUT_UNCHANGED", "UNCHANGED"));
         assertField(events.get(1), "error.code", "API_REJECTED");
         assertWarnException(events.get(1), CoupangApiException.class);
         assertField(events.get(1), "coupang.r_code", responseCode);
         assertField(events.getLast(), "price_refresh.success", 2);
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 1);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 1);
         assertField(events.getLast(), "price_refresh.deferred", 1);
         assertField(events.getLast(), "price_refresh.not_attempted", 0);
         assertField(events.getLast(), "price_refresh.total", 4);
@@ -253,22 +253,22 @@ class CoupangPriceRefreshJobTest {
     void API_거절은_계속하되_실제_HTTP_인증_호출제한은_중단하고_미시도도_식별한다(int status) {
         // given
         PriceRefreshTarget fifth = target(5L, 50L, "FIFTH");
-        List<PriceRefreshTarget> targets = List.of(FIRST, SECOND, HIDDEN, THIRD, fifth);
+        List<PriceRefreshTarget> targets = List.of(FIRST, SECOND, TEMPORARILY_SOLD_OUT_TARGET, THIRD, fifth);
         when(offers.findCoupangPriceRefreshTargets()).thenReturn(targets);
         respond(FIRST, product(MATCHING_URL, 2_100_000L));
         server.expect(requestTo(searchUrl(SECOND))).andRespond(withSuccess("{\"rCode\":\"429\"}",
             MediaType.APPLICATION_JSON));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
         server.expect(requestTo(searchUrl(THIRD))).andRespond(withStatus(HttpStatusCode.valueOf(status)));
         when(offers.refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
 
         // when
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 2, 1, 0, 0, 1)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 2, 1, 0, 1)));
 
         // then
         assertRunResults(events, targets,
-            List.of("UPDATED", "API_FAILURE", "HIDDEN_UNCHANGED", "API_FAILURE", "NOT_ATTEMPTED"));
+            List.of("UPDATED", "API_FAILURE", "TEMPORARILY_SOLD_OUT_UNCHANGED", "API_FAILURE", "NOT_ATTEMPTED"));
         assertField(events.get(2), "error.code", "API_REJECTED");
         assertWarnException(events.get(2), CoupangApiException.class);
         assertWarnException(events.get(4), CoupangApiException.class);
@@ -277,7 +277,7 @@ class CoupangPriceRefreshJobTest {
         assertThat(events.get(4).getKeyValuePairs()).noneMatch(pair -> "coupang.r_code".equals(pair.key));
         assertThat(events.get(5).getKeyValuePairs()).noneMatch(pair -> "coupang.r_code".equals(pair.key));
         assertField(events.getLast(), "price_refresh.success", 1);
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 1);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 1);
         assertField(events.getLast(), "price_refresh.deferred", 2);
         assertField(events.getLast(), "price_refresh.not_attempted", 1);
         assertField(events.getLast(), "price_refresh.total", 5);
@@ -326,7 +326,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.refreshCoupangPrice(SECOND, 2_100_000L, CHECKED_AT)).thenReturn(PriceRefreshResult.UPDATED);
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 0, 0, 0));
         verify(offers, never()).refreshCoupangPrice(eq(FIRST), anyLong(), any());
         verify(offers).refreshCoupangPrice(SECOND, 2_100_000L, CHECKED_AT);
         assertThat(pauses).containsExactly(2100L);
@@ -345,7 +345,7 @@ class CoupangPriceRefreshJobTest {
 
         // when
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 1, 0, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 1, 0, 0, 0)));
 
         // then
         assertRunResults(events, List.of(FIRST, SECOND), List.of("DB_FAILURE", "UNCHANGED"));
@@ -367,7 +367,7 @@ class CoupangPriceRefreshJobTest {
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 2, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 2, 0, 0)));
 
         assertThat(events).hasSize(5);
         assertField(events.get(1), "offer.id", FIRST.offerId());
@@ -419,7 +419,7 @@ class CoupangPriceRefreshJobTest {
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 1, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 1, 1, 0, 0)));
 
         assertThat(events).hasSize(5);
         assertField(events.get(1), "price_refresh.result", "UPDATED");
@@ -453,7 +453,7 @@ class CoupangPriceRefreshJobTest {
 
         try {
             // when & then
-            assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 1, 0, 0, 0));
+            assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 1, 0, 0));
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
             verify(offers, never()).refreshCoupangPrice(eq(SECOND), anyLong(), any());
         } finally {
@@ -475,7 +475,7 @@ class CoupangPriceRefreshJobTest {
             var summary = job.refreshPrices();
 
             // then
-            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 1, 0, 0, 0));
+            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 1, 0, 0));
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
             verify(offers, never()).refreshCoupangPrice(eq(SECOND), anyLong(), any());
         } finally {
@@ -489,7 +489,7 @@ class CoupangPriceRefreshJobTest {
         when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of());
 
         // when & then
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 0));
         verify(offers, never()).refreshCoupangPrice(any(), anyLong(), any());
         assertThat(pauses).isEmpty();
     }
@@ -510,18 +510,18 @@ class CoupangPriceRefreshJobTest {
         "0, 0, 0, 1, 2, PARTIAL, 2",
         "1, 0, 1, 1, 2, PARTIAL, 2"
     })
-    void 확인_성공과_숨김_유지를_구분해_전체_결과와_종료_코드를_판정한다(
-        int updated, int unchanged, int deferred, int notAttempted, int hiddenUnchanged, String outcome, int exitCode
+    void 확인_성공과_일시품절_유지를_구분해_전체_결과와_종료_코드를_판정한다(
+        int updated, int unchanged, int deferred, int notAttempted, int temporarilySoldOutUnchanged, String outcome, int exitCode
     ) {
         // given
-        var summary = new CoupangPriceRefreshJob.Summary(updated, unchanged, deferred, notAttempted, 0, 0,
-            hiddenUnchanged);
+        var summary = new CoupangPriceRefreshJob.Summary(updated, unchanged, deferred, notAttempted, 0,
+            temporarilySoldOutUnchanged);
 
         // when & then
         assertThat(summary.outcome()).isEqualTo(outcome);
         assertThat(summary.exitCode()).isEqualTo(exitCode);
         assertThat(summary.success()).isEqualTo(updated + unchanged);
-        assertThat(summary.total()).isEqualTo(updated + unchanged + hiddenUnchanged + deferred + notAttempted);
+        assertThat(summary.total()).isEqualTo(updated + unchanged + temporarilySoldOutUnchanged + deferred + notAttempted);
     }
 
     @Test
@@ -540,7 +540,6 @@ class CoupangPriceRefreshJobTest {
             // then
             assertThat(summary.success()).isEqualTo(2);
             assertThat(summary.total()).isEqualTo(3);
-            assertThat(summary.hidden()).isZero();
             assertThat(summary.restored()).isEqualTo(1);
         });
 
@@ -606,9 +605,7 @@ class CoupangPriceRefreshJobTest {
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0)));
-
-        verify(offers, never()).hideCoupangOffer(any(), any());
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0)));
         verify(offers, never()).refreshCoupangPrice(any(), anyLong(), any());
         ILoggingEvent event = resultEvent(events);
         assertField(event, "price_refresh.result", "NO_MATCH");
@@ -637,7 +634,6 @@ class CoupangPriceRefreshJobTest {
         assertField(resultEvent(events), "price_refresh.result", "NO_MATCH");
         assertField(resultEvent(events), "price_refresh.action", "NONE");
         assertField(resultEvent(events), "search.candidate_count", 10);
-        assertField(events.getLast(), "price_refresh.hidden", 0);
     }
 
     @Test
@@ -652,22 +648,21 @@ class CoupangPriceRefreshJobTest {
         var refreshed = job.refreshPrices();
 
         // then
-        assertThat(deferred).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0));
-        assertThat(refreshed).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0, 0));
+        assertThat(deferred).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0));
+        assertThat(refreshed).isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0));
         verify(offers).refreshCoupangPrice(FIRST, 2_100_000L, CHECKED_AT);
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @Test
-    void 이미_숨긴_상품의_ID가_명확히_불일치하면_DB_변경_없이_숨김_유지로_기록한다() {
+    void 일시품절_상품의_ID가_명확히_불일치하면_DB_변경_없이_일시품절_유지로_기록한다() {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
 
         // when & then
         List<ILoggingEvent> events = capture(() -> {
             var summary = job.refreshPrices();
-            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 0, 1));
+            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 1));
             assertThat(summary.success()).isZero();
             assertThat(summary.total()).isEqualTo(1);
             assertThat(summary.outcome()).isEqualTo("SUCCESS");
@@ -676,11 +671,11 @@ class CoupangPriceRefreshJobTest {
 
         verify(offers).findCoupangPriceRefreshTargets();
         verifyNoMoreInteractions(offers);
-        assertField(resultEvent(events), "price_refresh.result", "HIDDEN_UNCHANGED");
+        assertField(resultEvent(events), "price_refresh.result", "TEMPORARILY_SOLD_OUT_UNCHANGED");
         assertField(resultEvent(events), "price_refresh.action", "NONE");
-        assertField(resultEvent(events), "offer.id", HIDDEN.offerId());
+        assertField(resultEvent(events), "offer.id", TEMPORARILY_SOLD_OUT_TARGET.offerId());
         assertField(resultEvent(events), "search.vendor_item_ids", List.of("57"));
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 1);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 1);
         assertField(events.getLast(), "price_refresh.success", 0);
         assertField(events.getLast(), "price_refresh.deferred", 0);
         assertField(events.getLast(), "price_refresh.total", 1);
@@ -688,26 +683,24 @@ class CoupangPriceRefreshJobTest {
     }
 
     @ParameterizedTest
-    @MethodSource("hiddenDeferrals")
-    void 숨긴_상품도_응답을_신뢰할_수_없으면_숨김_유지가_아닌_보류로_기록한다(
+    @MethodSource("temporarilySoldOutDeferrals")
+    void 일시품절_상품도_응답을_신뢰할_수_없으면_일시품절_유지가_아닌_보류로_기록한다(
         String reason, String[] products
     ) {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN));
-        respond(HIDDEN, products);
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, products);
 
         // when & then
         List<ILoggingEvent> events = capture(this::assertDeferred);
-
-        verify(offers, never()).hideCoupangOffer(any(), any());
         assertField(resultEvent(events), "price_refresh.result", reason);
         assertField(resultEvent(events), "price_refresh.action", "NONE");
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 0);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 0);
         assertField(events.getLast(), "price_refresh.deferred", 1);
         assertField(events.getLast(), "price_refresh.outcome", "FAILED");
     }
 
-    private static Stream<Arguments> hiddenDeferrals() {
+    private static Stream<Arguments> temporarilySoldOutDeferrals() {
         return Stream.of(
             Arguments.of("NO_SEARCH_RESULTS", new String[0]),
             Arguments.of("IDENTIFIER_UNAVAILABLE", new String[]{product(null, 1L)}),
@@ -723,107 +716,103 @@ class CoupangPriceRefreshJobTest {
 
     @ParameterizedTest
     @ValueSource(ints = {429, 500})
-    void 숨긴_상품의_API_실패도_보류로_기록한다(int status) {
+    void 일시품절_상품의_API_실패도_보류로_기록한다(int status) {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN));
-        server.expect(requestTo(searchUrl(HIDDEN))).andRespond(withStatus(HttpStatusCode.valueOf(status)));
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET));
+        server.expect(requestTo(searchUrl(TEMPORARILY_SOLD_OUT_TARGET))).andRespond(withStatus(HttpStatusCode.valueOf(status)));
 
         // when & then
         List<ILoggingEvent> events = capture(this::assertDeferred);
 
         assertField(resultEvent(events), "price_refresh.result", "API_FAILURE");
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 0);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 0);
         assertField(events.getLast(), "price_refresh.deferred", 1);
         assertField(events.getLast(), "price_refresh.outcome", "FAILED");
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @Test
-    void 숨긴_상품의_복구_저장이_실패해도_숨김_유지가_아닌_보류로_기록한다() {
+    void 일시품절_상품의_복구_저장이_실패해도_일시품절_유지가_아닌_보류로_기록한다() {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN));
-        respond(HIDDEN, product(MATCHING_URL, 2_100_000L));
-        when(offers.refreshCoupangPrice(HIDDEN, 2_100_000L, CHECKED_AT))
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product(MATCHING_URL, 2_100_000L));
+        when(offers.refreshCoupangPrice(TEMPORARILY_SOLD_OUT_TARGET, 2_100_000L, CHECKED_AT))
             .thenThrow(new DataAccessResourceFailureException("test database failure"));
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0)));
 
         assertField(resultEvent(events), "price_refresh.result", "DB_FAILURE");
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 0);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 0);
         assertField(events.getLast(), "price_refresh.deferred", 1);
         assertField(events.getLast(), "price_refresh.outcome", "FAILED");
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @ParameterizedTest
     @ValueSource(longs = {1_000_000L, 2_100_000L})
-    void 숨김_유지_후_다음_실행에서_같은_ID를_찾으면_가격_변경_여부와_무관하게_복구한다(long price) {
+    void 일시품절_유지_후_다음_실행에서_같은_ID를_찾으면_가격_변경_여부와_무관하게_복구한다(long price) {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
-        respond(HIDDEN, product(MATCHING_URL, price));
-        when(offers.refreshCoupangPrice(HIDDEN, price, CHECKED_AT)).thenReturn(PriceRefreshResult.RESTORED);
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product(MATCHING_URL, price));
+        when(offers.refreshCoupangPrice(TEMPORARILY_SOLD_OUT_TARGET, price, CHECKED_AT)).thenReturn(PriceRefreshResult.RESTORED);
 
         // when
         var maintained = job.refreshPrices();
         List<ILoggingEvent> events = capture(() -> {
             var restored = job.refreshPrices();
             // then
-            assertThat(restored.hiddenUnchanged()).isZero();
+            assertThat(restored.temporarilySoldOutUnchanged()).isZero();
             assertThat(restored.deferred()).isZero();
             assertThat(restored.restored()).isEqualTo(1);
             assertThat(restored.success()).isEqualTo(1);
-            assertThat(restored.updated()).isEqualTo(price == HIDDEN.price() ? 0 : 1);
-            assertThat(restored.unchanged()).isEqualTo(price == HIDDEN.price() ? 1 : 0);
+            assertThat(restored.updated()).isEqualTo(price == TEMPORARILY_SOLD_OUT_TARGET.price() ? 0 : 1);
+            assertThat(restored.unchanged()).isEqualTo(price == TEMPORARILY_SOLD_OUT_TARGET.price() ? 1 : 0);
         });
 
-        assertThat(maintained).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 0, 1));
+        assertThat(maintained).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 0, 0, 0, 1));
         assertField(resultEvent(events), "price_refresh.result", "RESTORED");
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 0);
-        verify(offers).refreshCoupangPrice(HIDDEN, price, CHECKED_AT);
-        verify(offers, never()).hideCoupangOffer(any(), any());
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 0);
+        verify(offers).refreshCoupangPrice(TEMPORARILY_SOLD_OUT_TARGET, price, CHECKED_AT);
     }
 
     @Test
-    void 숨김_유지와_가격_확인이_함께_있어도_성공_건수는_가격_확인만_센다() {
+    void 일시품절_유지와_가격_확인이_함께_있어도_성공_건수는_가격_확인만_센다() {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN, FIRST));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET, FIRST));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
         respond(FIRST, product(MATCHING_URL, FIRST.price()));
         when(offers.refreshCoupangPrice(FIRST, FIRST.price(), CHECKED_AT)).thenReturn(PriceRefreshResult.UNCHANGED);
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 0, 0, 0, 0, 1)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 1, 0, 0, 0, 1)));
 
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 1);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 1);
         assertField(events.getLast(), "price_refresh.success", 1);
         assertField(events.getLast(), "price_refresh.total", 2);
         assertField(events.getLast(), "price_refresh.outcome", "SUCCESS");
-        verify(offers, never()).refreshCoupangPrice(eq(HIDDEN), anyLong(), any());
-        verify(offers, never()).hideCoupangOffer(any(), any());
+        verify(offers, never()).refreshCoupangPrice(eq(TEMPORARILY_SOLD_OUT_TARGET), anyLong(), any());
     }
 
     @Test
-    void 숨김_유지_후_API가_중단되면_유지와_보류와_미시도를_별도로_집계한다() {
+    void 일시품절_유지_후_API가_중단되면_유지와_보류와_미시도를_별도로_집계한다() {
         // given
-        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(HIDDEN, FIRST, SECOND));
-        respond(HIDDEN, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
+        when(offers.findCoupangPriceRefreshTargets()).thenReturn(List.of(TEMPORARILY_SOLD_OUT_TARGET, FIRST, SECOND));
+        respond(TEMPORARILY_SOLD_OUT_TARGET, product("https://www.coupang.com/vp/products/999?vendorItemId=57", 1L));
         server.expect(requestTo(searchUrl(FIRST))).andRespond(withStatus(HttpStatusCode.valueOf(429)));
 
         // when & then
         List<ILoggingEvent> events = capture(() -> {
             var summary = job.refreshPrices();
-            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 1, 0, 0, 1));
+            assertThat(summary).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 1, 0, 1));
             assertThat(summary.exitCode()).isEqualTo(2);
         });
 
-        assertField(events.get(1), "price_refresh.result", "HIDDEN_UNCHANGED");
+        assertField(events.get(1), "price_refresh.result", "TEMPORARILY_SOLD_OUT_UNCHANGED");
         assertField(events.get(2), "price_refresh.result", "API_FAILURE");
         assertField(events.get(3), "price_refresh.result", "NOT_ATTEMPTED");
-        assertField(events.getLast(), "price_refresh.hidden_unchanged", 1);
+        assertField(events.getLast(), "price_refresh.temporarily_sold_out_unchanged", 1);
         assertField(events.getLast(), "price_refresh.success", 0);
         assertField(events.getLast(), "price_refresh.deferred", 1);
         assertField(events.getLast(), "price_refresh.not_attempted", 1);
@@ -835,7 +824,7 @@ class CoupangPriceRefreshJobTest {
     }
 
     @Test
-    void 검색_결과가_비면_NO_MATCH와_구분하고_숨기지_않는다() {
+    void 검색_결과가_비면_NO_MATCH와_구분해_보류한다() {
         // given
         respond(FIRST);
 
@@ -843,7 +832,6 @@ class CoupangPriceRefreshJobTest {
         List<ILoggingEvent> events = capture(this::assertDeferred);
 
         assertField(resultEvent(events), "price_refresh.result", "NO_SEARCH_RESULTS");
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @Test
@@ -860,7 +848,6 @@ class CoupangPriceRefreshJobTest {
         assertField(event, "price_refresh.result", "IDENTIFIER_UNAVAILABLE");
         assertField(event, "search.invalid_url_count", 1);
         assertField(event, "search.missing_id_count", 1);
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @Test
@@ -871,13 +858,12 @@ class CoupangPriceRefreshJobTest {
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(1, 0, 0, 0, 0, 0)));
 
         ILoggingEvent event = resultEvent(events);
         assertField(event, "price_refresh.price_changed", true);
         assertField(event, "price_refresh.previous_price", 1_000_000L);
         assertField(event, "price_refresh.current_price", 2_100_000L);
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     @ParameterizedTest
@@ -908,7 +894,7 @@ class CoupangPriceRefreshJobTest {
 
         // when & then
         List<ILoggingEvent> events = capture(() -> assertThat(job.refreshPrices())
-            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0)));
+            .isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0)));
 
         assertField(resultEvent(events), "price_refresh.result", "DB_FAILURE");
         assertField(resultEvent(events), "price_refresh.action", "NONE");
@@ -928,7 +914,6 @@ class CoupangPriceRefreshJobTest {
         assertField(resultEvent(events), "error.code", "RATE_LIMITED");
         assertWarnException(resultEvent(events), CoupangApiException.class);
         assertField(resultEvent(events), "offer.url", FIRST.purchaseUrl());
-        verify(offers, never()).hideCoupangOffer(any(), any());
     }
 
     private List<ILoggingEvent> capture(Runnable execution) {
@@ -993,7 +978,7 @@ class CoupangPriceRefreshJobTest {
     }
 
     private void assertDeferred() {
-        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0, 0));
+        assertThat(job.refreshPrices()).isEqualTo(new CoupangPriceRefreshJob.Summary(0, 0, 1, 0, 0, 0));
         verify(offers, never()).refreshCoupangPrice(any(), anyLong(), any());
     }
 

@@ -316,40 +316,39 @@ class LaptopRepositoryCustomTest {
 
     @ParameterizedTest
     @EnumSource(SortType.class)
-    void 숨김_상품은_모든_정렬과_페이지에서_제외하되_다른_판매처가_있으면_노출한다(SortType sort) {
+    void 일시품절_판매처만_있는_제품도_모든_정렬에서_마지막_확인_가격과_함께_노출한다(SortType sort) {
         // given
-        Laptop hidden = laptopOf(laptop().name("숨김").brand("숨김브랜드"));
-        productOfferRepository.save(offer().product(hidden).status(OfferStatus.HIDDEN).build());
-        Laptop visible = onSaleLaptop(laptop().name("다른판매처").brand("노출브랜드"));
-        productOfferRepository.save(offer().product(visible).status(OfferStatus.HIDDEN).build());
-        Laptop unpriced = laptopOf(laptop().name("오퍼없음").brand("오퍼없는브랜드"));
+        Laptop temporarilySoldOut = laptopOf(laptop().name("일시품절").brand("일시품절브랜드"));
+        productOfferRepository.save(offer().product(temporarilySoldOut).price(1_200_000L)
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
+        minPriceRefresher.refresh(temporarilySoldOut.getId());
+        laptopOf(laptop().name("오퍼없음").brand("오퍼없는브랜드"));
         entityManager.flush();
         entityManager.clear();
 
         // when
-        var first = laptopRepository.findSummariesWithMinPrice(condition().build(), sort, PageRequest.of(0, 1));
-        var second = laptopRepository.findSummariesWithMinPrice(condition().build(), sort, PageRequest.of(1, 1));
+        var found = laptopRepository.findSummariesWithMinPrice(condition().build(), sort, PageRequest.of(0, 10));
 
         // then
-        assertThat(first.getContent()).extracting(ProductSummaryRow::name).containsExactly("다른판매처");
-        assertThat(first.hasNext()).isTrue();
-        assertThat(second.getContent()).extracting(ProductSummaryRow::name).containsExactly("오퍼없음");
-        assertThat(second.hasNext()).isFalse();
-        assertThat(laptopRepository.findWithCpuById(hidden.getId())).isPresent();
-        assertThat(laptopRepository.findWithCpuById(visible.getId())).isPresent();
-        assertThat(laptopRepository.findWithCpuById(unpriced.getId())).isPresent();
-        assertThat(laptopRepository.findBrands(null)).containsExactly("노출브랜드", "오퍼없는브랜드");
+        assertThat(found.getContent())
+            .extracting(ProductSummaryRow::name, ProductSummaryRow::minPrice)
+            .containsExactlyInAnyOrder(tuple("일시품절", 1_200_000L), tuple("오퍼없음", null));
+        assertThat(laptopRepository.findBrands(null)).containsExactly("오퍼없는브랜드", "일시품절브랜드");
     }
 
     @Test
-    void 판매_중인_오퍼가_없어도_조회하고_품절_오퍼만_있으면_마지막_확인_가격을_최저가로_둔다() {
+    void 판매_중인_오퍼가_없어도_조회하고_일시품절_오퍼만_있으면_마지막_확인_가격을_최저가로_둔다() {
         // given
         onSaleLaptop(laptop().name("판매중"));
         laptopOf(laptop().name("오퍼없음"));
-        Laptop soldOut = laptopOf(laptop().name("품절"));
-        productOfferRepository.save(offer().product(soldOut).price(1_500_000L).status(OfferStatus.SOLD_OUT).build());
+        Laptop temporarilySoldOut = laptopOf(laptop().name("일시품절"));
+        productOfferRepository.save(offer().product(temporarilySoldOut).price(1_500_000L)
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
         productOfferRepository.save(
-            offer().product(soldOut).price(1_000_000L).status(OfferStatus.DISCONTINUED).build());
+            offer().product(temporarilySoldOut).price(1_000_000L).status(OfferStatus.DISCONTINUED).build());
+        minPriceRefresher.refresh(temporarilySoldOut.getId());
+        Laptop soldOut = laptopOf(laptop().name("품절"));
+        productOfferRepository.save(offer().product(soldOut).price(900_000L).status(OfferStatus.SOLD_OUT).build());
         minPriceRefresher.refresh(soldOut.getId());
 
         // when
@@ -361,7 +360,8 @@ class LaptopRepositoryCustomTest {
             .containsExactly(
                 tuple("판매중", DEFAULT_PRICE),
                 tuple("오퍼없음", null),
-                tuple("품절", 1_500_000L)
+                tuple("일시품절", 1_500_000L),
+                tuple("품절", null)
             );
     }
 

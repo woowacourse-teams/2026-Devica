@@ -136,11 +136,11 @@ test('HTTP 링크도 제공하고 확인 날짜를 브라우저 시간대로 변
   expect(date?.getAttribute('datetime')).toBe('2026-01-01');
 });
 
-test('품절 판매처는 일시품절과 마지막 확인 가격을 함께 보여 주고 더 싸면 최저가로 표시한다', async () => {
+test('일시품절 판매처는 일시품절 표시와 마지막 확인 가격을 함께 보여 주고 더 싸면 최저가로 표시한다', async () => {
   // given
   const offers: Offer[] = [
     quote({ id: 1, name: '학생복지스토어', price: 3_700_000, status: 'ON_SALE' }),
-    quote({ id: 2, name: '쿠팡', price: 3_500_000, status: 'SOLD_OUT' }),
+    quote({ id: 2, name: '쿠팡', price: 3_500_000, status: 'TEMPORARILY_SOLD_OUT' }),
   ];
 
   // when
@@ -160,9 +160,9 @@ test('품절 판매처는 일시품절과 마지막 확인 가격을 함께 보�
   expect(document.querySelector('.product-detail__source')?.textContent).toBe('쿠팡일시품절');
 });
 
-test('판매처가 모두 품절이어도 마지막 확인 가격을 최저가로 보여 준다', async () => {
+test('판매처가 모두 일시품절이어도 마지막 확인 가격을 최저가로 보여 준다', async () => {
   // when
-  await show([quote({ price: 1_200_000, status: 'SOLD_OUT' })]);
+  await show([quote({ price: 1_200_000, status: 'TEMPORARILY_SOLD_OUT' })]);
 
   // then
   expect(document.querySelector('.product-detail__price strong')?.textContent).toBe('1,200,000원');
@@ -171,19 +171,22 @@ test('판매처가 모두 품절이어도 마지막 확인 가격을 최저가�
   expect(screen.queryByText('가격 정보 없음')).toBeNull();
 });
 
-test('판매 중인 판매처가 최저가이면 최저가 영역에 품절 표시를 붙이지 않는다', async () => {
+test('판매 중인 판매처가 최저가이면 최저가 영역에 일시품절 표시를 붙이지 않는다', async () => {
   // when
-  await show([quote({ id: 1, status: 'SOLD_OUT', price: 1_100_000 }), quote({ id: 2, name: '당근', price: 900_000 })]);
+  await show([
+    quote({ id: 1, status: 'TEMPORARILY_SOLD_OUT', price: 1_100_000 }),
+    quote({ id: 2, name: '당근', price: 900_000 }),
+  ]);
 
   // then
   expect(document.querySelector('.product-detail__source')?.textContent).toBe('당근');
   expect(document.querySelector('.product-detail__sold-out')).toBeNull();
 });
 
-test('가격이 같으면 판매 중인 판매처를 품절 판매처보다 먼저 보여 준다', async () => {
+test('가격이 같으면 판매 중인 판매처를 일시품절 판매처보다 먼저 보여 준다', async () => {
   // when
   await show([
-    quote({ id: 1, name: '쿠팡', status: 'SOLD_OUT' }),
+    quote({ id: 1, name: '쿠팡', status: 'TEMPORARILY_SOLD_OUT' }),
     quote({ id: 2, name: '학생복지스토어', status: 'ON_SALE' }),
   ]);
 

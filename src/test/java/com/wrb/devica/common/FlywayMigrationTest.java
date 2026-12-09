@@ -2,6 +2,7 @@ package com.wrb.devica.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.wrb.devica.product.infra.coupang.CoupangProductUrl;
 import java.util.List;
@@ -99,7 +100,7 @@ public class FlywayMigrationTest {
     }
 
     @Test
-    void 품절_판매처를_포함해_모든_제품의_최저가를_다시_계산한다() {
+    void 숨김을_일시품절로_옮기고_일시품절_판매처를_포함해_모든_제품의_최저가를_다시_계산한다() {
         try {
             // given: V1.32 이전 기준으로 판매 중 판매처만 최저가에 들어가 있다.
             migrateTo("1.29");
@@ -113,19 +114,43 @@ public class FlywayMigrationTest {
             long hiddenOnly = saveProduct("MIN-PRICE-HIDDEN-ONLY");
             saveOffer(hiddenOnly, 800_000L, "HIDDEN");
             jdbcTemplate.update("INSERT INTO product_min_price (product_id, min_price) VALUES (?, 3700000)", mixed);
-            jdbcTemplate.update("INSERT INTO product_min_price (product_id, min_price) VALUES (?, 800000)", hiddenOnly);
+            jdbcTemplate.update("INSERT INTO product_min_price (product_id, min_price) VALUES (?, 900000)", soldOutOnly);
 
             // when
             flyway.migrate();
 
             // then
-            assertThat(minPriceOf(mixed)).containsExactly(3_500_000L);
-            assertThat(minPriceOf(soldOutOnly)).containsExactly(900_000L);
-            assertThat(minPriceOf(hiddenOnly)).isEmpty();
+            assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM product_offer WHERE status = 'HIDDEN'", Integer.class)).isZero();
+            assertThat(minPriceOf(mixed)).containsExactly(3_000_000L);
+            assertThat(minPriceOf(soldOutOnly)).isEmpty();
+            assertThat(minPriceOf(hiddenOnly)).containsExactly(800_000L);
         } finally {
             flyway.clean();
             flyway.migrate();
         }
+    }
+
+    @Test
+    void 재입고될_수_있는_쿠팡_판매처만_일시품절로_바꾸고_판매가_끝난_판매처는_품절로_둔다() {
+        // when
+        List<Map<String, Object>> offers = jdbcTemplate.queryForList("""
+            SELECT p.code, o.status
+            FROM product_offer o
+            JOIN product p ON p.id = o.product_id
+            WHERE o.name = '쿠팡'
+              AND p.code IN ('Z1KN0001E', 'Z1MM001CH', 'MGEC4KH/A', '83LU000UKR', 'MDE14KH/A', 'NT960UJH-X72A')
+            """);
+
+        // then
+        assertThat(offers).extracting(row -> row.get("code"), row -> row.get("status"))
+            .containsExactlyInAnyOrder(
+                tuple("Z1KN0001E", "TEMPORARILY_SOLD_OUT"),
+                tuple("Z1MM001CH", "TEMPORARILY_SOLD_OUT"),
+                tuple("MGEC4KH/A", "TEMPORARILY_SOLD_OUT"),
+                tuple("83LU000UKR", "TEMPORARILY_SOLD_OUT"),
+                tuple("MDE14KH/A", "SOLD_OUT"),
+                tuple("NT960UJH-X72A", "SOLD_OUT"));
     }
 
     @Test

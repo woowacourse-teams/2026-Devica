@@ -73,7 +73,7 @@ export function ProductDetailView({ productId, backLabel, onBack }: Props) {
 
   const description = product.description ?? '';
   // 싼 곳이 위로 오게 둔다. 판매처를 한눈에 견주는 것이 이 목록의 목적이다.
-  // 품절 판매처도 마지막 확인 가격으로 견준다. 가격이 같으면 지금 살 수 있는 판매 중인 곳을 먼저 둔다.
+  // 일시품절 판매처도 마지막 확인 가격으로 견준다. 가격이 같으면 지금 살 수 있는 판매 중인 곳을 먼저 둔다.
   const offers = [...product.offers].sort(
     (one, other) =>
       one.price - other.price ||
@@ -151,7 +151,7 @@ export function ProductDetailView({ productId, backLabel, onBack }: Props) {
 }
 
 function isSoldOut(offer: Offer): boolean {
-  return offer.status === 'SOLD_OUT';
+  return offer.status === 'TEMPORARILY_SOLD_OUT';
 }
 
 function OfferRow({ offer, lowest }: { offer: Offer; lowest: boolean }) {
@@ -159,7 +159,7 @@ function OfferRow({ offer, lowest }: { offer: Offer; lowest: boolean }) {
   const logo = SELLER_LOGOS[offer.name];
   const date = offer.checkedAt && /^\d{4}-\d{2}-\d{2}$/.test(offer.checkedAt) ? offer.checkedAt : null;
   const soldOut = isSoldOut(offer);
-  // 품절 판매처가 최저가여도 지금 살 수 있는 곳처럼 구매 버튼을 강조하지 않는다.
+  // 일시품절 판매처가 최저가여도 지금 살 수 있는 곳처럼 구매 버튼을 강조하지 않는다.
   const primary = lowest && !soldOut;
   return (
     <li className={lowest ? 'product-offer product-offer--lowest' : 'product-offer'}>

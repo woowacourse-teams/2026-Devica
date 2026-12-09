@@ -18,17 +18,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductOfferService {
 
+    private static final List<OfferStatus> REFRESHABLE_STATUSES =
+        List.of(OfferStatus.ON_SALE, OfferStatus.TEMPORARILY_SOLD_OUT);
+
     private final ProductOfferRepository productOfferRepository;
     private final ProductMinPriceRepository productMinPriceRepository;
 
-    // 상세에 보여줄 판매처. 품절 판매처는 마지막 확인 가격과 함께 보여주고, 숨김·단종 판매처는 뺀다.
+    // 상세에 보여줄 판매처. 일시품절 판매처는 마지막 확인 가격과 함께 보여주고, 품절·단종 판매처는 뺀다.
     public List<ProductOffer> findDisplayedOffers(Long productId) {
         return productOfferRepository.findAllByProductIdAndStatusInOrderByPriceAscIdAsc(
-            productId, List.of(OfferStatus.ON_SALE, OfferStatus.SOLD_OUT));
+            productId, List.of(OfferStatus.ON_SALE, OfferStatus.TEMPORARILY_SOLD_OUT));
     }
 
+    // 일시품절은 재입고될 수 있어 갱신 대상에 넣는다. 품절·단종은 판매가 끝나 확인하지 않는다.
     public List<PriceRefreshTarget> findCoupangPriceRefreshTargets() {
-        return productOfferRepository.findCoupangPriceRefreshTargets(List.of(OfferStatus.ON_SALE, OfferStatus.HIDDEN));
+        return productOfferRepository.findCoupangPriceRefreshTargets(REFRESHABLE_STATUSES);
     }
 
     @Transactional
@@ -49,7 +53,7 @@ public class ProductOfferService {
     }
 
     private PriceRefreshResult refreshOfferPrice(ProductOffer offer, long price, LocalDate checkedAt) {
-        boolean restored = offer.getStatus() == OfferStatus.HIDDEN;
+        boolean restored = offer.getStatus() == OfferStatus.TEMPORARILY_SOLD_OUT;
         boolean priceChanged = offer.getPrice() != price;
         offer.refreshPrice(price, checkedAt);
         if (priceChanged || restored) {
@@ -66,32 +70,6 @@ public class ProductOfferService {
             return PriceRefreshResult.UPDATED;
         }
         return PriceRefreshResult.UNCHANGED;
-    }
-
-    @Transactional
-    @CacheEvict(cacheNames = CacheConfig.PRODUCT_LIST, allEntries = true, condition = "#result.changesMinPrice()")
-    public PriceRefreshResult hideCoupangOffer(PriceRefreshTarget target, LocalDate observedAt) {
-        validateObservedAt(observedAt);
-        ProductOffer offer = findUnchangedTarget(target, observedAt);
-        if (offer == null) {
-            return PriceRefreshResult.SKIPPED;
-        }
-        return hideOffer(offer);
-    }
-
-    private void validateObservedAt(LocalDate observedAt) {
-        if (observedAt == null) {
-            throw new IllegalArgumentException("조회 날짜가 있어야 합니다.");
-        }
-    }
-
-    private PriceRefreshResult hideOffer(ProductOffer offer) {
-        if (offer.getStatus() == OfferStatus.HIDDEN) {
-            return PriceRefreshResult.ALREADY_HIDDEN;
-        }
-        offer.hide();
-        refreshMinPrice(offer);
-        return PriceRefreshResult.HIDDEN;
     }
 
     private ProductOffer findUnchangedTarget(PriceRefreshTarget target, LocalDate observedAt) {
@@ -112,15 +90,11 @@ public class ProductOfferService {
 
     private boolean isUnchangedTarget(ProductOffer offer, PriceRefreshTarget target, LocalDate observedAt) {
         return offer != null && "쿠팡".equals(offer.getName())
-            && hasRefreshableStatus(offer)
+            && REFRESHABLE_STATUSES.contains(offer.getStatus())
             && offer.getStatus() == target.status() && offer.getPrice() == target.price()
             && hasMatchingVendorItem(offer, target)
             && offer.getPurchaseUrl().equals(target.purchaseUrl())
             && !isCheckedAfter(offer, observedAt);
-    }
-
-    private boolean hasRefreshableStatus(ProductOffer offer) {
-        return offer.getStatus() == OfferStatus.ON_SALE || offer.getStatus() == OfferStatus.HIDDEN;
     }
 
     private boolean hasMatchingVendorItem(ProductOffer offer, PriceRefreshTarget target) {
@@ -140,13 +114,11 @@ public class ProductOfferService {
     public enum PriceRefreshResult {
         UPDATED,
         UNCHANGED,
-        HIDDEN,
-        ALREADY_HIDDEN,
         RESTORED,
         SKIPPED;
 
         public boolean changesMinPrice() {
-            return this == UPDATED || this == HIDDEN || this == RESTORED;
+            return this == UPDATED || this == RESTORED;
         }
     }
 }
