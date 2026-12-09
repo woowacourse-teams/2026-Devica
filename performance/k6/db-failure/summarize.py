@@ -1,7 +1,7 @@
 """k6 CSV 출력을 묶음(시나리오 이름의 접두어: nodb, db, cache)별, 시간 구간별로 집계한다.
 
-사용: python3 summarize.py <k6.csv> [--outage HH:MM:SS HH:MM:SS] [--bucket 10]
---outage 는 장애 시작(재부팅 명령)과 DB 복구 시각(KST). 주면 장애 전·중·후로 나눠 집계한다.
+사용: python3 summarize.py <k6.csv> [--outage 'YYYY-MM-DD HH:MM:SS' 'YYYY-MM-DD HH:MM:SS'] [--bucket 10]
+--outage 는 장애 시작(재부팅 명령)과 DB 복구 시각(KST, 날짜 포함). 주면 장애 전·중·후로 나눠 집계한다.
 """
 import argparse
 import csv
@@ -83,8 +83,9 @@ def main():
     table('전체 (API별)', dict(sorted(by_api.items())))
 
     if args.outage:
-        day = rows[0]['sent'].date()
-        start, end = (datetime.combine(day, datetime.strptime(t, '%H:%M:%S').time(), KST) for t in args.outage)
+        start, end = (datetime.fromisoformat(t).replace(tzinfo=KST) for t in args.outage)
+        if end <= start:
+            raise SystemExit('--outage 의 복구 시각이 시작 시각보다 늦어야 합니다.')
         for label, keep in [('장애 전', lambda t: t < start), ('장애 중', lambda t: start <= t < end),
                             ('장애 후', lambda t: t >= end)]:
             table(label, {g: [r for r in rs if keep(r['sent'])] for g, rs in sorted(by_group.items())})
@@ -94,13 +95,13 @@ def main():
     print('|---|---|---|---|---|---|---|')
     buckets = defaultdict(list)
     for r in rows:
-        t = r['sent'].replace(microsecond=0)
-        t -= timedelta(seconds=t.second % args.bucket)
+        epoch = int(r['sent'].timestamp())
+        t = datetime.fromtimestamp(epoch - epoch % args.bucket, KST)
         buckets[(t, r['group'])].append(r)
     for (t, group), rs in sorted(buckets.items()):
         s = stats(rs)
         errors = s['n'] - s['status'].get('200', 0)
-        print(f"| {t:%H:%M:%S} | {group} | {s['n']} | {errors} | {s['status']} | {s['p95']} | {s['max']} |")
+        print(f"| {t:%m-%d %H:%M:%S} | {group} | {s['n']} | {errors} | {s['status']} | {s['p95']} | {s['max']} |")
 
 
 if __name__ == '__main__':

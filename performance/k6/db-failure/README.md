@@ -40,10 +40,10 @@ K6_CSV_TIME_FORMAT=unix_milli BASE_URL=http://api.dev.devica.co.kr LOAD_SCALE=1 
 ## 집계
 
 ```bash
-python3 summarize.py ../../results/<파일>.csv --outage <재부팅 시각> <DB 복구 시각> --bucket 10
+python3 summarize.py ../../results/<파일>.csv --outage '2026-12-09 15:03:10' '2026-12-09 15:05:40' --bucket 10
 ```
 
 - 묶음별·API별 상태 코드 분포, 오류율, p50·p95·max, 첫 오류·마지막 오류 시각을 낸다.
-- `--outage`를 주면 장애 전·중·후로 나눠 집계한다. 시각은 KST `HH:MM:SS`다.
+- `--outage`에 재부팅 시각과 DB 복구 시각을 주면 장애 전·중·후로 나눠 집계한다. 시각은 KST이고 날짜를 포함한다.
 - 상태 `timeout`은 60초 안에 응답이 없던 요청, `conn-error(코드)`는 연결 자체가 실패한 요청이다.
 - 시각은 요청을 보낸 시각이다. `load.js`가 요청마다 `sent_ms` 태그로 남긴다.

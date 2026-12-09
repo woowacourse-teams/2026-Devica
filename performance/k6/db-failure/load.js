@@ -40,6 +40,8 @@ function scenario({ perVisit, exec }) {
     rate: perMinute,
     timeUnit: '1m',
     duration: DURATION,
+    // 종료 시 진행 중인 요청이 제한 시간(60초)까지 응답을 받도록 기다린다
+    gracefulStop: '65s',
     preAllocatedVUs: vus,
     maxVUs: vus * 2,
   };
