@@ -15,6 +15,7 @@ performance/
     ├── README.md       # 이 문서
     ├── common/         # 팀 공통 모듈
     ├── board-list/     # 질문 게시판 목록 조회
+    ├── db-failure/     # DB 장애 전파 실험
     └── product-list/   # 상품 목록 조회
 ```
 
