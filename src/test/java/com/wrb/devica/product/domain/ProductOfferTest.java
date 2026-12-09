@@ -18,30 +18,30 @@ class ProductOfferTest {
     @ValueSource(longs = {0L, -1L})
     void 가격이_0_이하면_거절하고_기존_정보를_유지한다(long price) {
         // given
-        ProductOffer offer = offer(OfferStatus.HIDDEN);
+        ProductOffer offer = offer(OfferStatus.TEMPORARILY_SOLD_OUT);
 
         // when & then
         assertThatThrownBy(() -> offer.refreshPrice(price, CHECKED_AT)).isInstanceOf(IllegalArgumentException.class);
         assertThat(offer).extracting(ProductOffer::getPrice, ProductOffer::getCheckedAt, ProductOffer::getStatus)
-            .containsExactly(PREVIOUS_PRICE, PREVIOUS_CHECKED_AT, OfferStatus.HIDDEN);
+            .containsExactly(PREVIOUS_PRICE, PREVIOUS_CHECKED_AT, OfferStatus.TEMPORARILY_SOLD_OUT);
     }
 
     @Test
     void 확인_날짜가_없으면_거절하고_기존_정보를_유지한다() {
         // given
-        ProductOffer offer = offer(OfferStatus.HIDDEN);
+        ProductOffer offer = offer(OfferStatus.TEMPORARILY_SOLD_OUT);
 
         // when & then
         assertThatThrownBy(() -> offer.refreshPrice(900_000L, null)).isInstanceOf(IllegalArgumentException.class);
         assertThat(offer).extracting(ProductOffer::getPrice, ProductOffer::getCheckedAt, ProductOffer::getStatus)
-            .containsExactly(PREVIOUS_PRICE, PREVIOUS_CHECKED_AT, OfferStatus.HIDDEN);
+            .containsExactly(PREVIOUS_PRICE, PREVIOUS_CHECKED_AT, OfferStatus.TEMPORARILY_SOLD_OUT);
     }
 
     @ParameterizedTest
     @ValueSource(longs = {900_000L, PREVIOUS_PRICE})
-    void 유효한_가격과_확인_날짜를_반영하고_숨김을_복구한다(long price) {
+    void 유효한_가격과_확인_날짜를_반영하고_일시품절을_판매_중으로_되돌린다(long price) {
         // given
-        ProductOffer offer = offer(OfferStatus.HIDDEN);
+        ProductOffer offer = offer(OfferStatus.TEMPORARILY_SOLD_OUT);
 
         // when
         offer.refreshPrice(price, CHECKED_AT);
@@ -49,19 +49,6 @@ class ProductOfferTest {
         // then
         assertThat(offer).extracting(ProductOffer::getPrice, ProductOffer::getCheckedAt, ProductOffer::getStatus)
             .containsExactly(price, CHECKED_AT, OfferStatus.ON_SALE);
-    }
-
-    @Test
-    void 숨기면_가격과_확인_날짜를_유지한다() {
-        // given
-        ProductOffer offer = offer(OfferStatus.ON_SALE);
-
-        // when
-        offer.hide();
-
-        // then
-        assertThat(offer).extracting(ProductOffer::getPrice, ProductOffer::getCheckedAt, ProductOffer::getStatus)
-            .containsExactly(PREVIOUS_PRICE, PREVIOUS_CHECKED_AT, OfferStatus.HIDDEN);
     }
 
     private ProductOffer offer(OfferStatus status) {

@@ -2,10 +2,12 @@ package com.wrb.devica.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.wrb.devica.product.infra.coupang.CoupangProductUrl;
 import java.util.List;
 import java.util.Map;
+import org.assertj.core.groups.Tuple;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.Test;
@@ -86,12 +88,70 @@ public class FlywayMigrationTest {
         long soldOutOnly = saveProduct("MIN-PRICE-SOLD-OUT");
         saveOffer(soldOutOnly, 900_000L, "SOLD_OUT");
 
+        try {
+            // when
+            migrateWithoutCleanTo("1.11");
+
+            // then
+            assertThat(minPriceOf(onSale)).containsExactly(1_500_000L);
+            assertThat(minPriceOf(soldOutOnly)).isEmpty();
+        } finally {
+            flyway.migrate();
+        }
+    }
+
+    @Test
+    void 숨김을_일시품절로_옮기고_판매_중인_곳이_없으면_품절_전_마지막_가격으로_모든_제품의_가격을_다시_계산한다() {
+        try {
+            // given: V1.32 이전 기준으로 판매 중 판매처만 최저가에 들어가 있다.
+            migrateTo("1.29");
+            long mixed = saveProduct("MIN-PRICE-MIXED");
+            saveOffer(mixed, 3_700_000L, "ON_SALE");
+            saveOffer(mixed, 3_500_000L, "SOLD_OUT");
+            saveOffer(mixed, 3_000_000L, "HIDDEN");
+            saveOffer(mixed, 2_900_000L, "DISCONTINUED");
+            long soldOutOnly = saveProduct("MIN-PRICE-SOLD-OUT-ONLY");
+            saveOffer(soldOutOnly, 900_000L, "SOLD_OUT");
+            long hiddenOnly = saveProduct("MIN-PRICE-HIDDEN-ONLY");
+            saveOffer(hiddenOnly, 800_000L, "HIDDEN");
+            jdbcTemplate.update("INSERT INTO product_min_price (product_id, min_price) VALUES (?, 3700000)", mixed);
+            jdbcTemplate.update("INSERT INTO product_min_price (product_id, min_price) VALUES (?, 900000)", soldOutOnly);
+
+            // when
+            flyway.migrate();
+
+            // then
+            assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM product_offer WHERE status = 'HIDDEN'", Integer.class)).isZero();
+            assertThat(priceOf(mixed)).containsExactly(tuple(3_700_000L, "ON_SALE"));
+            assertThat(priceOf(soldOutOnly)).containsExactly(tuple(900_000L, "SOLD_OUT"));
+            assertThat(priceOf(hiddenOnly)).containsExactly(tuple(800_000L, "TEMPORARILY_SOLD_OUT"));
+        } finally {
+            flyway.clean();
+            flyway.migrate();
+        }
+    }
+
+    @Test
+    void 재입고될_수_있는_쿠팡_판매처만_일시품절로_바꾸고_판매가_끝난_판매처는_품절로_둔다() {
         // when
-        flyway.migrate();
+        List<Map<String, Object>> offers = jdbcTemplate.queryForList("""
+            SELECT p.code, o.status
+            FROM product_offer o
+            JOIN product p ON p.id = o.product_id
+            WHERE o.name = '쿠팡'
+              AND p.code IN ('Z1KN0001E', 'Z1MM001CH', 'MGEC4KH/A', '83LU000UKR', 'MDE14KH/A', 'NT960UJH-X72A')
+            """);
 
         // then
-        assertThat(minPriceOf(onSale)).containsExactly(1_500_000L);
-        assertThat(minPriceOf(soldOutOnly)).isEmpty();
+        assertThat(offers).extracting(row -> row.get("code"), row -> row.get("status"))
+            .containsExactlyInAnyOrder(
+                tuple("Z1KN0001E", "TEMPORARILY_SOLD_OUT"),
+                tuple("Z1MM001CH", "TEMPORARILY_SOLD_OUT"),
+                tuple("MGEC4KH/A", "TEMPORARILY_SOLD_OUT"),
+                tuple("83LU000UKR", "TEMPORARILY_SOLD_OUT"),
+                tuple("MDE14KH/A", "SOLD_OUT"),
+                tuple("NT960UJH-X72A", "SOLD_OUT"));
     }
 
     @Test
@@ -124,6 +184,14 @@ public class FlywayMigrationTest {
             flyway.clean();
             flyway.migrate();
         }
+    }
+
+    private void migrateWithoutCleanTo(String version) {
+        Flyway.configure()
+            .configuration(flyway.getConfiguration())
+            .target(version)
+            .load()
+            .migrate();
     }
 
     @Test
@@ -224,6 +292,11 @@ public class FlywayMigrationTest {
             INSERT INTO product_offer (product_id, name, price, purchase_url, status, created_at, updated_at)
             VALUES (?, '학생복지스토어', ?, 'https://example.com', ?, NOW(), NOW())
             """, productId, price, status);
+    }
+
+    private List<Tuple> priceOf(long productId) {
+        return jdbcTemplate.query("SELECT min_price, status FROM product_min_price WHERE product_id = ?",
+            (rs, rowNum) -> tuple(rs.getLong("min_price"), rs.getString("status")), productId);
     }
 
     private List<Long> minPriceOf(long productId) {

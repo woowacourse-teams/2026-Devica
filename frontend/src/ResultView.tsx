@@ -171,7 +171,7 @@ export function ResultView({
               prices={minPrices}
               scope={`${categoryCode}:${purposeCode}:${JSON.stringify(specs.map(specCondition))}`}
             />
-            <p className="result-price__basis">추천 사양 이상, 지금 판매 중인 노트북 기준</p>
+            <p className="result-price__basis">추천 사양 이상, 판매 중인 노트북 기준</p>
             <button
               className="button button--primary button--wide"
               id="product-button"

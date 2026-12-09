@@ -6,6 +6,7 @@ import static com.wrb.devica.fixture.LaptopFixture.laptop;
 import static com.wrb.devica.fixture.ProductOfferFixture.offer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.doAnswer;
 
 import com.wrb.devica.category.domain.ProductCategory;
@@ -14,6 +15,7 @@ import com.wrb.devica.category.repository.ProductCategoryRepository;
 import com.wrb.devica.common.JpaSliceTest;
 import com.wrb.devica.product.domain.Laptop;
 import com.wrb.devica.product.domain.OfferStatus;
+import com.wrb.devica.product.domain.ProductMinPrice;
 import com.wrb.devica.product.domain.ProductOffer;
 import com.wrb.devica.product.domain.Seller;
 import com.wrb.devica.product.dto.PriceRefreshTarget;
@@ -75,7 +77,7 @@ class ProductOfferServiceTest {
     private PlatformTransactionManager transactionManager;
 
     @Test
-    void 판매_중인_판매처만_가격_오름차순으로_반환한다() {
+    void 상세_판매처는_품절_단종_판매처까지_모두_가격_오름차순으로_반환한다() {
         // given
         Laptop laptop = laptopRepository.save(laptop()
             .category(productCategoryRepository.save(ProductCategory.from(ProductCategoryCode.LAPTOP)))
@@ -85,28 +87,37 @@ class ProductOfferServiceTest {
 
         productOfferRepository.save(offer().product(laptop).price(2_990_000L).status(OfferStatus.ON_SALE).build());
         productOfferRepository.save(offer().product(laptop).price(2_850_000L).status(OfferStatus.ON_SALE).build());
-        productOfferRepository.save(offer().product(laptop).price(2_500_000L).status(OfferStatus.SOLD_OUT).build());
+        productOfferRepository.save(offer().product(laptop).price(2_500_000L)
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
+        productOfferRepository.save(offer().product(laptop).price(2_000_000L).status(OfferStatus.SOLD_OUT).build());
+        productOfferRepository.save(offer().product(laptop).price(1_900_000L).status(OfferStatus.DISCONTINUED).build());
 
         // when & then
-        assertThat(productOfferService.findOnSaleOffers(laptop.getId()))
-            .extracting(ProductOffer::getPrice)
-            .containsExactly(2_850_000L, 2_990_000L);
+        assertThat(productOfferService.findDisplayedOffers(laptop.getId()))
+            .extracting(ProductOffer::getPrice, ProductOffer::getStatus)
+            .containsExactly(
+                tuple(1_900_000L, OfferStatus.DISCONTINUED),
+                tuple(2_000_000L, OfferStatus.SOLD_OUT),
+                tuple(2_500_000L, OfferStatus.TEMPORARILY_SOLD_OUT),
+                tuple(2_850_000L, OfferStatus.ON_SALE),
+                tuple(2_990_000L, OfferStatus.ON_SALE));
     }
 
     @Test
-    void 판매_중이거나_숨겨진_기준_ID가_있는_쿠팡_오퍼를_조회한다() {
+    void 판매_중이거나_일시품절인_기준_ID가_있는_쿠팡_오퍼를_조회한다() {
         // given
         Laptop laptop = saveLaptop();
         ProductOffer target = productOfferRepository.save(coupangOffer(laptop).externalItemId("1").build());
-        ProductOffer hidden = productOfferRepository.save(coupangOffer(laptop).externalItemId("2")
-            .status(OfferStatus.HIDDEN).build());
+        ProductOffer temporarilySoldOut = productOfferRepository.save(coupangOffer(laptop).externalItemId("2")
+            .status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
         productOfferRepository.save(coupangOffer(laptop).externalItemId("3").seller(Seller.STUDENT_STORE).build());
         productOfferRepository.save(coupangOffer(laptop).externalItemId("4").status(OfferStatus.SOLD_OUT).build());
         productOfferRepository.save(coupangOffer(laptop).externalItemId(null).build());
         productOfferRepository.save(coupangOffer(laptop).externalItemId("   ").build());
 
         // when & then
-        assertThat(productOfferService.findCoupangPriceRefreshTargets()).containsExactly(target(laptop, target), target(laptop, hidden));
+        assertThat(productOfferService.findCoupangPriceRefreshTargets())
+            .containsExactly(target(laptop, target), target(laptop, temporarilySoldOut));
     }
 
     @Test
@@ -142,13 +153,15 @@ class ProductOfferServiceTest {
     }
 
     @Test
-    void 다른_판매처가_더_저렴하면_그_가격을_최저가로_유지하고_품절_가격은_제외한다() {
+    void 판매_중인_판매처가_있으면_더_싼_일시품절_품절_가격은_비교하지_않는다() {
         // given
         Laptop laptop = saveLaptop();
         ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
         productOfferRepository.save(coupangOffer(laptop).seller(Seller.STUDENT_STORE).name("다른 판매처").price(900_000L).build());
-        productOfferRepository.save(coupangOffer(laptop).externalItemId("67890").status(OfferStatus.SOLD_OUT)
+        productOfferRepository.save(coupangOffer(laptop).externalItemId("67890").status(OfferStatus.TEMPORARILY_SOLD_OUT)
             .price(500_000L).build());
+        productOfferRepository.save(coupangOffer(laptop).externalItemId("67891").status(OfferStatus.SOLD_OUT)
+            .price(400_000L).build());
         initializeMinPrice(laptop);
 
         // when
@@ -156,7 +169,9 @@ class ProductOfferServiceTest {
         flushAndClear();
 
         // then
-        assertThat(productMinPriceRepository.findById(laptop.getId()).orElseThrow().getMinPrice()).isEqualTo(900_000L);
+        ProductMinPrice minPrice = productMinPriceRepository.findById(laptop.getId()).orElseThrow();
+        assertThat(minPrice.getMinPrice()).isEqualTo(900_000L);
+        assertThat(minPrice.getStatus()).isEqualTo(OfferStatus.ON_SALE);
     }
 
     @Test
@@ -285,14 +300,11 @@ class ProductOfferServiceTest {
             .isInstanceOf(IllegalArgumentException.class).hasMessage("확인한 가격은 양수이고 확인 날짜가 있어야 합니다.");
         assertThatThrownBy(() -> productOfferService.refreshCoupangPrice(null, 1, null))
             .isInstanceOf(IllegalArgumentException.class).hasMessage("확인한 가격은 양수이고 확인 날짜가 있어야 합니다.");
-        assertThatThrownBy(() -> productOfferService.hideCoupangOffer(null, null))
-            .isInstanceOf(IllegalArgumentException.class).hasMessage("조회 날짜가 있어야 합니다.");
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
+    @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void 최저가_저장이_실패하면_가격과_숨김_변경도_함께_롤백한다(boolean hide) {
+    void 최저가_저장이_실패하면_가격_변경도_함께_롤백한다() {
         // given
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         Laptop laptop = transaction.execute(status -> saveLaptop());
@@ -308,13 +320,8 @@ class ProductOfferServiceTest {
             }).when(productMinPriceRepository).refresh(laptop.getId());
 
             // when & then
-            assertThatThrownBy(() -> {
-                if (hide) {
-                    productOfferService.hideCoupangOffer(target(laptop, offer), CHECKED_ON);
-                } else {
-                    productOfferService.refreshCoupangPrice(target(laptop, offer), 900_000L, CHECKED_ON);
-                }
-            }).isInstanceOf(DataIntegrityViolationException.class);
+            assertThatThrownBy(() -> productOfferService.refreshCoupangPrice(target(laptop, offer), 900_000L, CHECKED_ON))
+                .isInstanceOf(DataIntegrityViolationException.class);
             assertThat(productOfferRepository.findById(offer.getId()).orElseThrow().getStatus())
                 .isEqualTo(OfferStatus.ON_SALE);
 
@@ -331,51 +338,13 @@ class ProductOfferServiceTest {
         }
     }
 
-    @Test
-    void 숨김은_가격과_확인일을_보존하고_판매_최저가를_제거한다() {
-        // given
-        Laptop laptop = saveLaptop();
-        ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
-        initializeMinPrice(laptop);
-
-        // when & then
-        assertThat(productOfferService.hideCoupangOffer(target(laptop, offer), CHECKED_ON))
-            .isEqualTo(PriceRefreshResult.HIDDEN);
-        flushAndClear();
-
-        ProductOffer hidden = productOfferRepository.findById(offer.getId()).orElseThrow();
-        assertThat(hidden.getStatus()).isEqualTo(OfferStatus.HIDDEN);
-        assertUnchanged(hidden);
-        assertThat(productMinPriceRepository.findById(laptop.getId())).isEmpty();
-        assertThat(productOfferService.findOnSaleOffers(laptop.getId())).isEmpty();
-        assertThat(productOfferService.findCoupangPriceRefreshTargets()).containsExactly(target(laptop, hidden));
-        assertThat(productOfferService.hideCoupangOffer(target(laptop, hidden), CHECKED_ON))
-            .isEqualTo(PriceRefreshResult.ALREADY_HIDDEN);
-    }
-
-    @Test
-    void 쿠팡을_숨겨도_다른_판매처의_최저가는_유지한다() {
-        // given
-        Laptop laptop = saveLaptop();
-        ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
-        productOfferRepository.save(coupangOffer(laptop).seller(Seller.STUDENT_STORE).name("다른 판매처").price(1_200_000L)
-            .build());
-        initializeMinPrice(laptop);
-
-        // when
-        productOfferService.hideCoupangOffer(target(laptop, offer), CHECKED_ON);
-        flushAndClear();
-
-        // then
-        assertThat(productMinPriceRepository.findById(laptop.getId()).orElseThrow().getMinPrice()).isEqualTo(1_200_000L);
-    }
-
     @ParameterizedTest
     @ValueSource(longs = {1_000_000L, 900_000L})
-    void 숨긴_상품의_가격을_다시_확인하면_노출과_최저가를_복구한다(long price) {
+    void 일시품절_상품의_가격을_다시_확인하면_판매_중으로_되돌리고_최저가를_갱신한다(long price) {
         // given
         Laptop laptop = saveLaptop();
-        ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).status(OfferStatus.HIDDEN).build());
+        ProductOffer offer = productOfferRepository.save(
+            coupangOffer(laptop).status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
 
         // when & then
         assertThat(productOfferService.refreshCoupangPrice(target(laptop, offer), price, CHECKED_ON))
@@ -389,7 +358,7 @@ class ProductOfferServiceTest {
     }
 
     @Test
-    void 조회_중_가격이_바뀐_상품은_이전_결과로_숨기거나_갱신하지_않는다() {
+    void 조회_중_가격이_바뀐_상품은_이전_결과로_갱신하지_않는다() {
         // given
         Laptop laptop = saveLaptop();
         ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
@@ -397,7 +366,6 @@ class ProductOfferServiceTest {
         offer.refreshPrice(900_000L, CHECKED_ON);
 
         // when & then
-        assertThat(productOfferService.hideCoupangOffer(snapshot, CHECKED_ON)).isEqualTo(PriceRefreshResult.SKIPPED);
         assertThat(productOfferService.refreshCoupangPrice(snapshot, 800_000L, CHECKED_ON))
             .isEqualTo(PriceRefreshResult.SKIPPED);
         assertThat(offer.getStatus()).isEqualTo(OfferStatus.ON_SALE);
@@ -405,17 +373,19 @@ class ProductOfferServiceTest {
     }
 
     @Test
-    void 조회_중_숨김_상태가_바뀌면_이전_결과로_복구하지_않는다() {
+    void 조회_중_판매_상태가_바뀌면_이전_결과로_갱신하지_않는다() {
         // given
         Laptop laptop = saveLaptop();
-        ProductOffer offer = productOfferRepository.save(coupangOffer(laptop).build());
+        ProductOffer offer = productOfferRepository.save(
+            coupangOffer(laptop).status(OfferStatus.TEMPORARILY_SOLD_OUT).build());
         PriceRefreshTarget snapshot = target(laptop, offer);
-        offer.hide();
+        offer.refreshPrice(offer.getPrice(), CHECKED_ON);
 
         // when & then
         assertThat(productOfferService.refreshCoupangPrice(snapshot, 800_000L, CHECKED_ON))
             .isEqualTo(PriceRefreshResult.SKIPPED);
-        assertThat(offer.getStatus()).isEqualTo(OfferStatus.HIDDEN);
+        assertThat(offer.getStatus()).isEqualTo(OfferStatus.ON_SALE);
+        assertThat(offer.getPrice()).isEqualTo(1_000_000L);
     }
 
     private Laptop saveLaptop() {
