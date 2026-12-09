@@ -82,6 +82,13 @@ export type Product = {
   // 판매 중이거나 일시품절인 판매처가 없으면 비어 온다. 일시품절 판매처는 마지막으로 확인한 가격으로 비교한다.
   minPrice: number | null;
   specs: ProductSpecItem[];
+  // 사양 조건 없이 조회하면 비어 온다.
+  specMatch: SpecMatch | null;
+};
+
+export type SpecMatch = {
+  status: 'EXACT' | 'EXCEEDED';
+  exceededSpecs: string[];
 };
 
 // 서버는 품절·단종 판매처를 빼고 판매 중·일시품절 판매처만 준다.
@@ -174,11 +181,17 @@ export async function fetchBrands(categoryCode: string, os: string | null): Prom
   return response.json();
 }
 
+export class ProductNotFoundError extends Error {}
+
 export async function fetchProduct(id: number): Promise<ProductDetail> {
   const response = await fetch(`${BASE_URL}/api/products/${id}`, {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) {
+    const body: { code?: string } | null = await response.json().catch(() => null);
+    if (body?.code === 'LAPTOP_NOT_FOUND') {
+      throw new ProductNotFoundError();
+    }
     throw new Error(`제품 정보를 불러오지 못했습니다 (${response.status})`);
   }
   return response.json();

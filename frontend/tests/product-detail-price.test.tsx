@@ -34,7 +34,7 @@ async function show(offers: Offer[]) {
     'fetch',
     vi.fn(async () => ({ ok: true, json: async () => product })),
   );
-  render(<ProductDetailView productId={1} backLabel="목록으로" onBack={vi.fn()} />);
+  render(<ProductDetailView productId={1} notFound={null} backLabel="목록으로" onBack={vi.fn()} />);
   await screen.findByRole('heading', { name: product.name });
 }
 
@@ -196,4 +196,25 @@ test('가격이 같으면 판매 중인 판매처를 일시품절 판매처보�
   expect(within(rows[1]).getByText('쿠팡')).toBeTruthy();
   expect(document.querySelector('.product-detail__source')?.textContent).toBe('학생복지스토어');
   expect(within(rows[0]).getByRole('link').className).toContain('button--primary');
+});
+
+test.each([
+  ['없는 제품이면 404 화면을 보여 준다', 'LAPTOP_NOT_FOUND', '없는 페이지'],
+  [
+    '다른 404 는 다시 시도 안내를 보여 준다',
+    'NOT_FOUND',
+    '제품 정보를 불러오지 못했습니다. 잠시 뒤에 다시 시도해 주세요.',
+  ],
+])('%s', async (_, code, shown) => {
+  // given
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: false, status: 404, json: async () => ({ code, message: '' }) })),
+  );
+
+  // when
+  render(<ProductDetailView productId={1} notFound={<p>없는 페이지</p>} backLabel="목록으로" onBack={vi.fn()} />);
+
+  // then
+  expect(await screen.findByText(shown)).toBeTruthy();
 });

@@ -15,7 +15,7 @@ UPDATE product_offer o
 JOIN product p ON p.id = o.product_id
 SET o.status = 'TEMPORARILY_SOLD_OUT',
     o.updated_at = CURRENT_TIMESTAMP
-WHERE o.name = '쿠팡'
+WHERE o.seller = 'COUPANG'
   AND o.status = 'SOLD_OUT'
   AND (p.code, o.external_item_id) IN (
       ('Z1KN0001E', '94002473487'),

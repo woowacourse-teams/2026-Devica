@@ -52,7 +52,9 @@ const SORT_LABELS: { value: SortType; label: string }[] = [
   { value: 'PRICE_DESC', label: '가격 높은 순' },
 ];
 
-const CARD_SPECS = ['CPU', 'GPU', 'MEMORY', 'STORAGE'];
+const CARD_SPECS = ['CPU', 'GPU', 'MEMORY', 'STORAGE', 'COLOR_GAMUT'];
+
+const CARD_COLOR_GAMUT_LABELS: Record<string, string> = { STANDARD: 'sRGB', WIDE: 'DCI-P3' };
 
 const OS_GROUP_LABELS: Record<string, string> = { MAC: 'Mac', WINDOWS: 'Windows' };
 
@@ -87,6 +89,9 @@ type Props = {
   mode: ListMode;
   // 맞춤 목록의 맥·윈도우 권장안이다. 전체 목록에서는 비어 있다.
   specs: Spec[];
+  // 질문에 답하지 않고 기본 권장 사양으로 연 맞춤 목록이다.
+  baseline?: boolean;
+  bothOs?: boolean;
   backLabel: string;
   // 상세를 다녀와도 정렬과 검색 조건이 풀리지 않게 부모가 들고 있는다.
   // 맞춤 목록에서는 condition.os 가 보고 있는 OS 탭이다. 부모가 늘 채워 준다.
@@ -105,6 +110,8 @@ export function ProductListView({
   categoryCode,
   mode,
   specs,
+  baseline = false,
+  bothOs = false,
   backLabel,
   state,
   onChangeState,
@@ -251,7 +258,9 @@ export function ProductListView({
     return () => observer.disconnect();
   }, [sentinel, hasNext, loading, products.failed, more]);
 
-  const heading = HEADINGS[mode];
+  const heading = baseline
+    ? { ...HEADINGS[mode], description: '기본 권장 사양을 필터로 채워 두었어요. 필터를 바꿔 더 찾아볼 수 있어요.' }
+    : HEADINGS[mode];
   // OS 는 탭이라 필터로 치지 않는다. 필터를 지워도 보던 탭은 그대로다.
   const filters = { ...condition, os: null };
   const hasCondition = Object.values(filters).some((value) => value !== null);
@@ -283,7 +292,12 @@ export function ProductListView({
   };
 
   if (matching) {
-    return <SearchLoadingView lines={[searchingLine(condition, tiers, spec, OS_GROUP_LABELS)]} />;
+    return (
+      <SearchLoadingView
+        eyebrow={baseline ? '기본 권장 사양으로 찾는 중' : '추천 결과로 찾는 중'}
+        lines={[searchingLine(condition, tiers, spec, OS_GROUP_LABELS)]}
+      />
+    );
   }
 
   // 전체 목록은 두 OS 를 함께 볼 수 있다. 맞춤 목록은 OS 마다 권장안이 달라 하나씩만 본다.
@@ -397,6 +411,7 @@ export function ProductListView({
           // 탭은 비울 수 없다. 고른 것을 다시 눌러도 그대로 둔다.
           onChange={(os) => os !== null && selectOs(os)}
         />
+        {bothOs && <p className="product-list-os__note">탭을 바꾸면 Mac과 Windows 제품을 각각 볼 수 있어요.</p>}
       </div>
       <div className="product-list-bar" id="product-list-bar">
         <label className="product-list-control product-search" htmlFor="product-filter-keyword">
@@ -513,7 +528,7 @@ export function ProductListView({
           <ul className="product-list">
             {items.map((product) => (
               <li key={product.id}>
-                <ProductCard product={product} onDetail={onDetail} />
+                <ProductCard product={product} showsMatch={matchedMode} onDetail={onDetail} />
               </li>
             ))}
           </ul>
@@ -638,10 +653,19 @@ function MenuButton({ id, label, options, value, display, onChange }: MenuButton
   );
 }
 
-function ProductCard({ product, onDetail }: { product: Product; onDetail: (productId: number) => void }) {
-  const specs = CARD_SPECS.map((code) => specValue(product, code))
-    .filter((value) => value !== '')
-    .join(' · ');
+function ProductCard({
+  product,
+  showsMatch,
+  onDetail,
+}: {
+  product: Product;
+  showsMatch: boolean;
+  onDetail: (productId: number) => void;
+}) {
+  const match = showsMatch ? product.specMatch : null;
+  const specs = CARD_SPECS.map((code) => ({ code, label: cardSpecLabel(product, code) })).filter(
+    ({ label }) => label !== '',
+  );
   return (
     <a
       className="product-card"
@@ -650,11 +674,33 @@ function ProductCard({ product, onDetail }: { product: Product; onDetail: (produ
     >
       <ProductImage imageUrl={product.imageUrl} name={product.name} className="product-card__image-frame" />
       <div className="product-card__body">
-        <span className="product-card__maker">
-          {product.brand} · {specValue(product, 'OS')}
-        </span>
+        <div className="product-card__head">
+          <span className="product-card__maker">
+            {product.brand} · {specValue(product, 'OS')}
+          </span>
+          {match?.status === 'EXACT' && (
+            <span className="product-card__match">
+              <CheckIcon />딱 맞는 사양
+            </span>
+          )}
+        </div>
         <h3 className="product-card__name">{product.name}</h3>
-        <span className="product-card__specs">{specs}</span>
+        <ul className="product-card__specs">
+          {specs.map(({ code, label }) =>
+            match?.exceededSpecs.includes(code) ? (
+              <li className="product-card__spec--up" key={code}>
+                {label}
+                {'\u2060'}
+                <span className="product-card__up-mark" aria-hidden="true">
+                  ↑
+                </span>
+                <span className="product-card__sr">, 필터보다 높음</span>
+              </li>
+            ) : (
+              <li key={code}>{label}</li>
+            ),
+          )}
+        </ul>
         <p className="product-card__price">
           <span>최저가</span>
           <strong>{formatPrice(product.minPrice)}</strong>
@@ -662,6 +708,13 @@ function ProductCard({ product, onDetail }: { product: Product; onDetail: (produ
       </div>
     </a>
   );
+}
+
+function cardSpecLabel(product: Product, code: string): string {
+  if (code === 'COLOR_GAMUT') {
+    return CARD_COLOR_GAMUT_LABELS[specItem(product, code)?.value ?? ''] ?? '';
+  }
+  return specValue(product, code);
 }
 
 type FilterSheetProps = {
@@ -902,7 +955,7 @@ function FilterIcon() {
   );
 }
 
-function CloseIcon({ size }: { size: number }) {
+export function CloseIcon({ size }: { size: number }) {
   return (
     <svg
       aria-hidden="true"
