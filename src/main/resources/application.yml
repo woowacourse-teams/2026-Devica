@@ -47,6 +47,10 @@ management:
         http.server.requests: 100ms, 300ms, 500ms, 1s, 2s, 5s
 
 app:
+  datasource:
+    # DB 커넥션을 동시에 요청할 수 있는 수다. 넘으면 기다리지 않고 바로 실패한다. 0 이면 제한하지 않는다.
+    # DB 가 멈춰도 톰캣 스레드 200개 중 나머지를 DB 를 쓰지 않는 API 몫으로 남긴다 (#472)
+    max-concurrent-connection-requests: ${DB_MAX_CONCURRENT_CONNECTION_REQUESTS:50}
   public-base-url: ${DEVICA_PUBLIC_BASE_URL:https://devica.co.kr}
   product-image-base-url: ${PRODUCT_IMAGE_BASE_URL}
 
