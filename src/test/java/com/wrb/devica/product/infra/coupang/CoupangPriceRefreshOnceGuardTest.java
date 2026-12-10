@@ -76,6 +76,20 @@ class CoupangPriceRefreshOnceGuardTest {
     }
 
     @Test
+    void 공통_설정의_소켓_타임아웃은_허용한다() {
+        // given
+        Map<String, String> properties = properties();
+        properties.put("spring.datasource.hikari.dataSourceProperties.socketTimeout", "5000");
+        CREATED.set(false);
+
+        // when & then
+        try (var context = application().run(arguments(properties))) {
+            assertThat(context.isActive()).isTrue();
+            assertThat(CREATED).isTrue();
+        }
+    }
+
+    @Test
     void 수동실행이_아닌_서버_환경에는_로컬_제한을_적용하지_않는다() {
         // given
         Map<String, String> properties = properties();
