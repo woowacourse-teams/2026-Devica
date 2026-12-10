@@ -1,5 +1,6 @@
 package com.wrb.devica.common.exception;
 
+import java.sql.SQLException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
@@ -7,6 +8,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,6 +29,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .log("비즈니스 예외가 발생");
 
         return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.from(errorCode));
+    }
+
+    @ExceptionHandler(CannotCreateTransactionException.class)
+    public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(CannotCreateTransactionException exception) {
+        ErrorCode errorCode = CommonErrorCode.SERVICE_UNAVAILABLE;
+        log.atWarn()
+            .addKeyValue("error.type", firstSqlException(exception).getClass().getName())
+            .addKeyValue("error.code", errorCode.getCode())
+            .log("DB 커넥션을 얻지 못함");
+
+        return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.from(errorCode));
+    }
+
+    private Throwable firstSqlException(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException) {
+                return cause;
+            }
+        }
+
+        return exception;
     }
 
     @ExceptionHandler(Exception.class)
