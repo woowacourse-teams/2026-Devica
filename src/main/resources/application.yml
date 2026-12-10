@@ -5,10 +5,20 @@ spring:
   profiles:
     default: local
 
+  datasource:
+    hikari:
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:2000}
+      validation-timeout: 1000
+      data-source-properties:
+        socketTimeout: ${DB_SOCKET_TIMEOUT_MS:5000}
+
   flyway:
     enabled: true
     # 이력 없는 기존 DB 를 기준선으로 삼지 않는다. 빈 DB 에서 시작한다 (ADR 0028)
     baseline-on-migrate: false
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
 
   jpa:
     open-in-view: false
