@@ -12,6 +12,7 @@ import com.wrb.devica.product.controller.ProductController;
 import com.wrb.devica.product.service.ProductImageUrlResolver;
 import com.wrb.devica.product.service.ProductOfferService;
 import com.wrb.devica.product.service.ProductService;
+import java.sql.SQLTransientConnectionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 @ExtendWith(OutputCaptureExtension.class)
 @WebMvcTest(controllers = {FaqController.class, ProductController.class}, properties = "logging.structured.format.console=ecs")
@@ -99,6 +101,23 @@ class GlobalExceptionHandlerLogTest {
         assertThat(findLine(output, "\"level\":\"WARN\",\"logger\":\"com.wrb.devica.common.exception.GlobalExceptionHandler\""))
             .contains("\"message\":\"요청 값 검증 실패\"", "\"type\":\"org.springframework.web.bind.MethodArgumentNotValidException\"",
                 "\"message\":\"페이지 크기는 1 이상이어야 합니다.\"");
+    }
+
+    @Test
+    void DB_커넥션을_얻지_못하면_503으로_응답하고_원인을_WARN으로_남긴다(CapturedOutput output) throws Exception {
+        // given
+        given(faqService.findPublishedServiceFaqs()).willThrow(new CannotCreateTransactionException(
+            "Could not open JPA EntityManager for transaction",
+            new SQLTransientConnectionException("DB 커넥션 동시 요청 수가 상한에 닿았습니다.")));
+
+        // when
+        mockMvc.perform(get("/api/faqs")).andExpect(status().isServiceUnavailable());
+
+        // then
+        assertThat(findLine(output, "\"level\":\"WARN\",\"logger\":\"com.wrb.devica.common.exception.GlobalExceptionHandler\""))
+            .contains("\"message\":\"DB 커넥션을 얻지 못함\"", "\"type\":\"java.sql.SQLTransientConnectionException\"",
+                "\"message\":\"DB 커넥션 동시 요청 수가 상한에 닿았습니다.\"")
+            .doesNotContain("stack_trace");
     }
 
     private String findLine(CapturedOutput output, String keyword) {

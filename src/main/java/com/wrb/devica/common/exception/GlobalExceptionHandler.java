@@ -7,6 +7,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +27,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .addKeyValue("error.code", errorCode.getCode())
             .log("비즈니스 예외가 발생");
 
+        return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.from(errorCode));
+    }
+
+    @ExceptionHandler(CannotCreateTransactionException.class)
+    public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(CannotCreateTransactionException exception) {
+        Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+        log.atWarn()
+            .addKeyValue("error.type", cause.getClass().getName())
+            .addKeyValue("error.message", cause.getMessage())
+            .log("DB 커넥션을 얻지 못함");
+
+        ErrorCode errorCode = CommonErrorCode.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.from(errorCode));
     }
 
