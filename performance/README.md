@@ -6,6 +6,7 @@
 |--------------|---------------------------------------------------------------------------------|--------------------------------------------------------|
 | 상품 목록 조회     | `GET /api/product-categories/{categoryCode}/products`                           | [k6/product-list/README.md](k6/product-list/README.md) |
 | 질문 게시판 목록 조회 | `GET /api/product-categories/{categoryCode}/usage-purposes/{purposeCode}/posts` | [k6/board-list/README.md](k6/board-list/README.md)     |
+| DB 장애 전파 실험   | 설문·제품 추천 등 여러 API. 성능 기준을 판정하지 않아 이 문서의 절차를 따르지 않는다                       | [k6/db-failure/README.md](k6/db-failure/README.md)     |
 
 이 문서에서 "테스트 README"는 위 표에서 측정할 테스트의 README를 말한다.
 
