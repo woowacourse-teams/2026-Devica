@@ -1,5 +1,6 @@
 package com.wrb.devica.common.exception;
 
+import java.sql.SQLException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
@@ -32,14 +33,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(CannotCreateTransactionException.class)
     public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(CannotCreateTransactionException exception) {
-        Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+        ErrorCode errorCode = CommonErrorCode.SERVICE_UNAVAILABLE;
         log.atWarn()
-            .addKeyValue("error.type", cause.getClass().getName())
-            .addKeyValue("error.message", cause.getMessage())
+            .addKeyValue("error.type", firstSqlException(exception).getClass().getName())
+            .addKeyValue("error.code", errorCode.getCode())
             .log("DB 커넥션을 얻지 못함");
 
-        ErrorCode errorCode = CommonErrorCode.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.from(errorCode));
+    }
+
+    private Throwable firstSqlException(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException) {
+                return cause;
+            }
+        }
+
+        return exception;
     }
 
     @ExceptionHandler(Exception.class)

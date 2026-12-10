@@ -5,7 +5,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.SQLTransientConnectionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.sql.DataSource;
@@ -32,7 +31,7 @@ public class ConnectionRequestLimitingDataSource extends DelegatingDataSource {
 
     private Connection limit(ConnectionSupplier supplier) throws SQLException {
         if (!permits.tryAcquire()) {
-            throw new SQLTransientConnectionException("DB 커넥션 동시 요청 수가 상한에 닿았습니다.");
+            throw new ConnectionRequestLimitExceededException();
         }
 
         try {

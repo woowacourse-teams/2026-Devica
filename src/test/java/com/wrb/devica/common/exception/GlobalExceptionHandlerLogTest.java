@@ -6,13 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.wrb.devica.common.ConnectionRequestLimitExceededException;
 import com.wrb.devica.faq.controller.FaqController;
 import com.wrb.devica.faq.service.FaqService;
 import com.wrb.devica.product.controller.ProductController;
 import com.wrb.devica.product.service.ProductImageUrlResolver;
 import com.wrb.devica.product.service.ProductOfferService;
 import com.wrb.devica.product.service.ProductService;
-import java.sql.SQLTransientConnectionException;
+import org.hibernate.exception.JDBCConnectionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -108,16 +109,17 @@ class GlobalExceptionHandlerLogTest {
         // given
         given(faqService.findPublishedServiceFaqs()).willThrow(new CannotCreateTransactionException(
             "Could not open JPA EntityManager for transaction",
-            new SQLTransientConnectionException("DB 커넥션 동시 요청 수가 상한에 닿았습니다.")));
+            new JDBCConnectionException("Unable to acquire JDBC Connection", new ConnectionRequestLimitExceededException())));
 
         // when
         mockMvc.perform(get("/api/faqs")).andExpect(status().isServiceUnavailable());
 
         // then
         assertThat(findLine(output, "\"level\":\"WARN\",\"logger\":\"com.wrb.devica.common.exception.GlobalExceptionHandler\""))
-            .contains("\"message\":\"DB 커넥션을 얻지 못함\"", "\"type\":\"java.sql.SQLTransientConnectionException\"",
-                "\"message\":\"DB 커넥션 동시 요청 수가 상한에 닿았습니다.\"")
-            .doesNotContain("stack_trace");
+            .contains("\"message\":\"DB 커넥션을 얻지 못함\"",
+                "\"type\":\"com.wrb.devica.common.ConnectionRequestLimitExceededException\"",
+                "\"code\":\"" + CommonErrorCode.SERVICE_UNAVAILABLE.getCode() + "\"")
+            .doesNotContain("상한에 닿았습니다", "stack_trace");
     }
 
     private String findLine(CapturedOutput output, String keyword) {

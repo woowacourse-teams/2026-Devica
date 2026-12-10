@@ -26,7 +26,7 @@ class ConnectionRequestLimitingDataSourceTest {
 
         // when & then
         assertThatThrownBy(dataSource::getConnection)
-            .isInstanceOf(SQLTransientConnectionException.class);
+            .isInstanceOf(ConnectionRequestLimitExceededException.class);
     }
 
     @Test
@@ -44,7 +44,7 @@ class ConnectionRequestLimitingDataSourceTest {
         // then
         assertThatCode(dataSource::getConnection).doesNotThrowAnyException();
         assertThatThrownBy(dataSource::getConnection)
-            .isInstanceOf(SQLTransientConnectionException.class);
+            .isInstanceOf(ConnectionRequestLimitExceededException.class);
     }
 
     @Test
