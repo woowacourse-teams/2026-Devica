@@ -108,6 +108,17 @@ class ConnectionRequestLimitingDataSourceTest {
         assertThatCode(dataSource::getConnection).doesNotThrowAnyException();
     }
 
+    @Test
+    void 감싼_커넥션은_자기_자신과만_같다() throws SQLException {
+        // given
+        Connection target = mock(Connection.class);
+        Connection connection = limitingDataSourceOf(target, 1).getConnection();
+
+        // when & then
+        assertThat(connection).isEqualTo(connection).isNotEqualTo(target);
+        assertThat(connection.hashCode()).isEqualTo(System.identityHashCode(connection));
+    }
+
     private ConnectionRequestLimitingDataSource limitingDataSourceOf(Connection connection, int maxConcurrentRequests)
         throws SQLException {
         DataSource target = mock(DataSource.class);

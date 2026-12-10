@@ -45,6 +45,14 @@ public class ConnectionRequestLimitingDataSource extends DelegatingDataSource {
     private Connection releasingOnClose(Connection connection) {
         AtomicBoolean released = new AtomicBoolean();
         InvocationHandler handler = (proxy, method, args) -> {
+            if ("equals".equals(method.getName())) {
+                return proxy == args[0];
+            }
+
+            if ("hashCode".equals(method.getName())) {
+                return System.identityHashCode(proxy);
+            }
+
             try {
                 return method.invoke(connection, args);
             } catch (InvocationTargetException exception) {
