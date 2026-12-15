@@ -285,7 +285,7 @@ export function LandingPage() {
                               />
                             </span>
                             <span className="landing-chart__value">
-                              {/* 막대가 자라는 동안 값도 0에서 같은 속도로 올라간다. 지연은 막대 CSS 와 같다. */}
+                              {/* 그래프(data-landing-reveal)가 나타날 때 막대와 같은 지연·길이로 0에서 올라가고, 막대가 다시 자랄 때 함께 다시 올라간다. */}
                               <CountUp to={metric[when]} suffix={metric.unit} delay={when === 'before' ? 250 : 650} />
                             </span>
                           </div>

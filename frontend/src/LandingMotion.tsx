@@ -11,6 +11,8 @@ function canCountUp() {
 
 // 화면에 들어오면 from 에서 to 로 자릿수를 굴린다(NumberFlow). 동작 줄이기 설정이면 처음부터 to 를 보여 준다.
 // 굴릴 수 있으면 처음부터 from 으로 그린다. to 로 그린 뒤 from 으로 되돌리면 NumberFlow 가 그 되돌림도 거꾸로 굴린다.
+// 다시 재생하는 등장 요소([data-landing-reveal]) 안에 있으면 그 요소의 상태를 따른다. 막대 그래프처럼 같은 요소의
+// 다른 움직임과 같은 때 시작하고, 요소가 화면을 벗어나 처음 상태로 돌아가면 숫자도 애니메이션 없이 from 으로 돌아간다.
 export function CountUp({
   to,
   from = 0,
@@ -25,20 +27,44 @@ export function CountUp({
   delay?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [value, setValue] = useState(() => (canCountUp() ? from : to));
+  const [shown, setShown] = useState(() => ({ value: canCountUp() ? from : to, animated: true }));
 
   useEffect(() => {
     const element = ref.current;
     if (element === null || !canCountUp()) {
-      setValue(to);
+      setShown({ value: to, animated: true });
       return;
     }
     let timer = 0;
+    const play = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setShown({ value: to, animated: true }), delay);
+    };
+    const reset = () => {
+      window.clearTimeout(timer);
+      setShown({ value: from, animated: false });
+    };
+
+    const reveal = element.closest<HTMLElement>('[data-landing-reveal]');
+    if (reveal !== null) {
+      const sync = () => {
+        if (reveal.dataset.landingReveal === 'visible') play();
+        else if (reveal.dataset.landingReveal === 'pending') reset();
+      };
+      const watcher = new MutationObserver(sync);
+      watcher.observe(reveal, { attributes: true, attributeFilter: ['data-landing-reveal'] });
+      sync();
+      return () => {
+        watcher.disconnect();
+        window.clearTimeout(timer);
+      };
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
-        timer = window.setTimeout(() => setValue(to), delay);
+        play();
       },
       { threshold: 0.6 },
     );
@@ -47,13 +73,14 @@ export function CountUp({
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [to, delay]);
+  }, [to, from, delay]);
 
   return (
     <>
       <span ref={ref} aria-hidden="true">
         <NumberFlow
-          value={value}
+          value={shown.value}
+          animated={shown.animated}
           format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }}
           suffix={suffix}
           spinTiming={COUNT_SPIN}
