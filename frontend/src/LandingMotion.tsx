@@ -5,7 +5,12 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function canCountUp() {
+  return typeof IntersectionObserver !== 'undefined' && !prefersReducedMotion();
+}
+
 // 화면에 들어오면 from 에서 to 로 자릿수를 굴린다(NumberFlow). 동작 줄이기 설정이면 처음부터 to 를 보여 준다.
+// 굴릴 수 있으면 처음부터 from 으로 그린다. to 로 그린 뒤 from 으로 되돌리면 NumberFlow 가 그 되돌림도 거꾸로 굴린다.
 export function CountUp({
   to,
   from = 0,
@@ -20,12 +25,14 @@ export function CountUp({
   delay?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [value, setValue] = useState(to);
+  const [value, setValue] = useState(() => (canCountUp() ? from : to));
 
   useEffect(() => {
     const element = ref.current;
-    if (element === null || typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) return;
-    setValue(from);
+    if (element === null || !canCountUp()) {
+      setValue(to);
+      return;
+    }
     let timer = 0;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -40,7 +47,7 @@ export function CountUp({
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [to, from, delay]);
+  }, [to, delay]);
 
   return (
     <>

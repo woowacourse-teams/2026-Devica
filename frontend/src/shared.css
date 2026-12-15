@@ -587,24 +587,16 @@ html:has(.rationale-dialog[open]) {
 }
 
 /* 누르는 동안 살짝 줄어 눌렸다는 것을 알린다. 떼면 같은 곡선으로 돌아온다.
-   scale 속성을 써서 각 요소가 쓰는 transform 과 겹치지 않게 한다. */
-.button:active:not(:disabled, [aria-disabled="true"]),
-.chip:active:not(:disabled),
-.select-card:active:not(:disabled),
-.question-option:active,
-.product-list-control:active,
-.result-card__button:active {
-    scale: var(--press-scale);
-}
-
-/* 동작 줄이기 설정이면 크기를 바꾸지 않는다. 색 변화로 누른 것을 알린다. */
-@media (prefers-reduced-motion: reduce) {
-    .button:active,
-    .chip:active,
-    .select-card:active,
+   scale 속성을 써서 각 요소가 쓰는 transform 과 겹치지 않게 한다.
+   동작 줄이기 설정이면 이 규칙이 아예 걸리지 않고, 색 변화로만 누른 것을 알린다.
+   검색창은 입력창을 누를 때 label 에도 :active 가 걸리므로 뺀다. */
+@media (prefers-reduced-motion: no-preference) {
+    .button:active:not(:disabled, [aria-disabled="true"]),
+    .chip:active:not(:disabled),
+    .select-card:active:not(:disabled),
     .question-option:active,
-    .product-list-control:active,
+    .product-list-control:not(.product-search):active,
     .result-card__button:active {
-        scale: none;
+        scale: var(--press-scale);
     }
 }

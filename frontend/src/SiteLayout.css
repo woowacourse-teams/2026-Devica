@@ -35,11 +35,13 @@
     top: var(--space-8);
     left: var(--space-8);
     border-radius: var(--radius-8);
+    border: 0;
     padding: var(--space-12) var(--space-16);
     color: var(--on-primary);
     background: var(--primary);
+    font: inherit;
     font-weight: 600;
-    text-decoration: none;
+    cursor: pointer;
     transform: translateY(-200%);
 }
 

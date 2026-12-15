@@ -65,6 +65,12 @@ export function SiteHeader({
     };
   }, [menuOpen]);
 
+  // 해시 링크(#main-content)로 옮기면 방문 기록에 새 칸이 쌓이고, 그 칸의 state 가 비어 뒤로 가기에 쓰는 from 등을 잃는다.
+  // 그래서 기록은 그대로 두고 본문에 초점만 옮긴다.
+  function skipToMain() {
+    document.getElementById('main-content')?.focus();
+  }
+
   function toggleMenu() {
     if (!menuOpen && !boardActive) {
       track('board_entry_viewed', {});
@@ -74,10 +80,11 @@ export function SiteHeader({
 
   return (
     <header className="site-header" data-menu-open={menuOpen}>
-      {/* 키보드 사용자가 메뉴를 건너 본문으로 바로 간다. 본문(main)은 tabIndex=-1 이라 초점을 받는다. */}
-      <a className="skip-link" href="#main-content">
+      {/* 키보드 사용자가 메뉴를 건너 본문으로 바로 간다. 본문(main)은 tabIndex=-1 이라 초점을 받는다.
+          주소를 바꾸지 않고 초점만 옮기므로 링크가 아니라 버튼이다. */}
+      <button className="skip-link" type="button" onClick={skipToMain}>
         본문으로 건너뛰기
-      </a>
+      </button>
       <div className="site-header__inner">
         <a className="site-logo" href="/" ref={logoRef} aria-label="DEVICA" translate="no">
           {LOGO_LETTERS.map((letter, index) => (
