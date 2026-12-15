@@ -3,6 +3,7 @@ import apple from './assets/sellers/apple.png';
 import coupang from './assets/sellers/coupang.png';
 import daangn from './assets/sellers/daangn.png';
 import univstore from './assets/sellers/univstore.png';
+import { SpecLabel } from './icons';
 import { ProductImage } from './ProductImage';
 import {
   fetchProduct,
@@ -12,15 +13,16 @@ import {
   ProductNotFoundError,
   soldOutLabel,
 } from './products';
+import { SPEC_LABELS } from './specLabels';
 import './ProductDetailView.css';
 
 // 원본 상세는 GPU 를 뺀 넷만 보여준다. 서버는 코어 수·화면 크기·무게까지 주지만 원본에 없는 항목이다.
 const DETAIL_SPECS: { code: string; label: string }[] = [
-  { code: 'CPU', label: 'PROCESSOR' },
-  { code: 'GPU', label: 'GPU' },
-  { code: 'MEMORY', label: 'MEMORY' },
-  { code: 'STORAGE', label: 'STORAGE' },
-  { code: 'OS', label: 'OS' },
+  { code: 'CPU', label: SPEC_LABELS.CPU },
+  { code: 'GPU', label: SPEC_LABELS.GPU },
+  { code: 'MEMORY', label: SPEC_LABELS.MEMORY },
+  { code: 'STORAGE', label: SPEC_LABELS.STORAGE },
+  { code: 'OS', label: SPEC_LABELS.OS },
 ];
 
 const SELLER_LOGOS: Record<string, string> = {
@@ -163,7 +165,9 @@ export function ProductDetailView({ productId, notFound, backLabel, onBack }: Pr
           <dl className="product-detail__specs">
             {DETAIL_SPECS.map(({ code, label }) => (
               <div className="product-detail__spec" key={code}>
-                <dt>{label}</dt>
+                <dt>
+                  <SpecLabel code={code} label={label} />
+                </dt>
                 <dd>{product.specs.find((item) => item.code === code)?.displayValue ?? ''}</dd>
               </div>
             ))}
