@@ -32,6 +32,7 @@ import {
 import { osValueOf, type Spec } from './recommendation';
 import { currentNavState, navigateInside } from './routes';
 import { SearchLoadingView } from './SearchLoadingView';
+import { SPEC_LABELS } from './specLabels';
 import { useCompact } from './useCompact';
 import './ProductListView.css';
 
@@ -346,13 +347,13 @@ export function ProductListView({
         onChange={(raw) => change('brand', raw === '' ? null : raw)}
       />
       <Filter
-        label="MEMORY"
+        label={SPEC_LABELS.MEMORY}
         value={condition.memoryGb === null ? '' : String(condition.memoryGb)}
         choices={MEMORY_STEPS.map((memory) => ({ value: String(memory), label: `${memory}GB 이상` }))}
         onChange={(raw) => change('memoryGb', raw === '' ? null : Number(raw))}
       />
       <Filter
-        label="STORAGE"
+        label={SPEC_LABELS.STORAGE}
         value={condition.storageGb === null ? '' : String(condition.storageGb)}
         choices={STORAGE_STEPS.map((storage) => ({
           value: String(storage),
@@ -843,8 +844,11 @@ function conditionLabels(
     { field: 'cpuTier', label: tier !== undefined ? cpuFilterLabel(tier) : null },
     { field: 'gpuTier', label: gpu !== undefined ? gpuFilterLabel(gpu) : null },
     { field: 'colorGamut', label: colorGamut !== null ? COLOR_GAMUT_FILTER_LABELS[colorGamut] : null },
-    { field: 'memoryGb', label: memoryGb !== null ? `MEMORY ${memoryGb}GB 이상` : null },
-    { field: 'storageGb', label: storageGb !== null ? `STORAGE ${formatStorage(storageGb)} 이상` : null },
+    { field: 'memoryGb', label: memoryGb !== null ? `${SPEC_LABELS.MEMORY} ${memoryGb}GB 이상` : null },
+    {
+      field: 'storageGb',
+      label: storageGb !== null ? `${SPEC_LABELS.STORAGE} ${formatStorage(storageGb)} 이상` : null,
+    },
   ];
   return labels.flatMap(({ field, label }) => (label === null ? [] : [{ field, label }]));
 }

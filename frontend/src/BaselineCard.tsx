@@ -1,15 +1,16 @@
 import { SpecLabel } from './icons';
 import { osValueOf, type Spec } from './recommendation';
 import { SpecRationale } from './SpecRationale';
+import { SPEC_LABELS } from './specLabels';
 
 // OS 는 카드 제목으로 쓰고 나머지를 이 순서로 보여준다. GPU·화면은 정의서가 요구할 때만 서버가 준다.
 // 권장 사양의 CPU 는 제품이 탑재한 CPU 와 코드가 다르다. 등급을 요구하는 쪽이 REQUIRED_CPU 다.
 export const SPEC_ROWS: { code: string; label: string }[] = [
-  { code: 'REQUIRED_CPU', label: '프로세서' },
-  { code: 'MEMORY', label: '메모리' },
-  { code: 'STORAGE', label: '저장 공간' },
-  { code: 'REQUIRED_GPU', label: '그래픽' },
-  { code: 'COLOR_GAMUT', label: '화면 색역' },
+  { code: 'REQUIRED_CPU', label: SPEC_LABELS.REQUIRED_CPU },
+  { code: 'MEMORY', label: SPEC_LABELS.MEMORY },
+  { code: 'STORAGE', label: SPEC_LABELS.STORAGE },
+  { code: 'REQUIRED_GPU', label: SPEC_LABELS.REQUIRED_GPU },
+  { code: 'COLOR_GAMUT', label: SPEC_LABELS.COLOR_GAMUT },
 ];
 
 const OS_ICON_PATHS: Record<string, string> = {

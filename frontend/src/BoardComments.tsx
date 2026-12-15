@@ -8,6 +8,7 @@ import {
   fetchBoardComments,
 } from './board';
 import { updatePagedStartingWith } from './fetched';
+import { CheckIcon } from './icons';
 import { useBoardRequest } from './useBoardRequest';
 
 const COMMENT_MAX_LENGTH = 1000;
@@ -134,19 +135,7 @@ function BoardCommentForm({ postId, onCreated }: { postId: number; onCreated: ()
       )}
       {state.status === 'success' && (
         <p className="board-notice" role="status">
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12l5 5L20 7" />
-          </svg>
+          <CheckIcon size={18} />
           댓글을 등록했습니다.
         </p>
       )}

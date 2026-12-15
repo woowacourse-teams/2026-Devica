@@ -6,15 +6,16 @@ import univstore from './assets/sellers/univstore.png';
 import { SpecLabel } from './icons';
 import { ProductImage } from './ProductImage';
 import { fetchProduct, formatPrice, type Offer, type ProductDetail, ProductNotFoundError } from './products';
+import { SPEC_LABELS } from './specLabels';
 import './ProductDetailView.css';
 
 // 원본 상세는 GPU 를 뺀 넷만 보여준다. 서버는 코어 수·화면 크기·무게까지 주지만 원본에 없는 항목이다.
 const DETAIL_SPECS: { code: string; label: string }[] = [
-  { code: 'CPU', label: '프로세서' },
-  { code: 'GPU', label: '그래픽' },
-  { code: 'MEMORY', label: '메모리' },
-  { code: 'STORAGE', label: '저장 공간' },
-  { code: 'OS', label: '운영체제' },
+  { code: 'CPU', label: SPEC_LABELS.CPU },
+  { code: 'GPU', label: SPEC_LABELS.GPU },
+  { code: 'MEMORY', label: SPEC_LABELS.MEMORY },
+  { code: 'STORAGE', label: SPEC_LABELS.STORAGE },
+  { code: 'OS', label: SPEC_LABELS.OS },
 ];
 
 const SELLER_LOGOS: Record<string, string> = {

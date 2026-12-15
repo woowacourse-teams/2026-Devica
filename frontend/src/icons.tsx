@@ -16,6 +16,7 @@ import {
   Mouse,
   Palette,
   PenTool,
+  Plus,
   Search,
   Server,
   Smartphone,
@@ -37,6 +38,7 @@ export const SortIcon = icon(ArrowUpDown, 20);
 export const FilterIcon = icon(ListFilter, 18);
 export const ChevronIcon = icon(ChevronDown, 16, 2.2);
 export const CheckIcon = icon(Check, 16, 2.6);
+export const PlusIcon = icon(Plus, 16, 2.4);
 
 export function CloseIcon({ size }: { size: number }) {
   return <X aria-hidden="true" size={size} strokeWidth={2.4} />;
