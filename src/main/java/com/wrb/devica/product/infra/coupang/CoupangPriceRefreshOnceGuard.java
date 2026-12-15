@@ -2,6 +2,7 @@ package com.wrb.devica.product.infra.coupang;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -13,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 /** ConfigData 적용 후, DB·Flyway·웹 서버 빈이 만들어지기 전에 수동 실행 환경을 확인한다. */
 public final class CoupangPriceRefreshOnceGuard implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
+    private static final Set<String> ALLOWED_DATA_SOURCE_PROPERTIES = Set.of("socketTimeout");
     private static final Pattern LOCAL_URL = Pattern.compile(
         "jdbc:mysql://localhost:([0-9]{1,5})/devica\\?characterEncoding=UTF-8&serverTimezone=Asia/Seoul");
 
@@ -43,8 +45,11 @@ public final class CoupangPriceRefreshOnceGuard implements ApplicationContextIni
             "spring.datasource.hikari.data-source-jndi"}) {
             require(value(binder, key).isBlank(), "별도 DataSource를 사용할 수 없습니다.");
         }
-        require(binder.bind("spring.datasource.hikari.data-source-properties", Bindable.mapOf(String.class, String.class))
-            .orElse(Map.of()).isEmpty(), "별도 DataSource 속성을 사용할 수 없습니다.");
+        Map<String, String> dataSourceProperties = binder
+            .bind("spring.datasource.hikari.data-source-properties", Bindable.mapOf(String.class, String.class))
+            .orElse(Map.of());
+        require(ALLOWED_DATA_SOURCE_PROPERTIES.containsAll(dataSourceProperties.keySet()),
+            "별도 DataSource 속성을 사용할 수 없습니다.");
         for (String key : new String[]{"spring.datasource.driver-class-name", "spring.datasource.hikari.driver-class-name",
             "spring.flyway.driver-class-name"}) {
             String driver = value(binder, key);

@@ -22,10 +22,10 @@ class CoupangPriceRefreshOnceTest {
 
     @ParameterizedTest
     @CsvSource({"1,0,0,0", "0,1,0,0", "1,0,1,2", "0,0,1,2", "0,0,0,2"})
-    void 결과_종료코드를_보존하고_종료시_컨텍스트_자원을_닫는다(int updated, int hidden, int deferred, int expected) {
+    void 결과_종료코드를_보존하고_종료시_컨텍스트_자원을_닫는다(int updated, int temporarilySoldOutUnchanged, int deferred, int expected) {
         // given
         CoupangPriceRefreshJob job = mock(CoupangPriceRefreshJob.class);
-        when(job.refreshPrices()).thenReturn(new CoupangPriceRefreshJob.Summary(updated, 0, deferred, 0, 0, 0, hidden));
+        when(job.refreshPrices()).thenReturn(new CoupangPriceRefreshJob.Summary(updated, 0, deferred, 0, 0, temporarilySoldOutUnchanged));
         AtomicBoolean closed = new AtomicBoolean();
         try (var context = new AnnotationConfigApplicationContext()) {
             context.registerBean(CoupangPriceRefreshOnce.class, () -> new CoupangPriceRefreshOnce(job));
