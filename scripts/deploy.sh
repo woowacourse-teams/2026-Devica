@@ -69,6 +69,5 @@ if ! { docker compose -f docker-compose.server.yml up -d alloy && docker compose
   echo "alloy 를 띄우지 못했다. 앱 배포는 계속한다."
 fi
 
-# 태그가 붙은 옛 이미지는 dangling 이 아니라서 그냥 두면 계속 쌓인다.
-# 배포마다 레이어가 늘어나므로 일주일치만 남긴다.
-docker image prune -af --filter "until=168h"
+# 옛 이미지 정리는 여기서 하지 않는다. 헬스체크 전에 지우면 실패했을 때 되돌릴 직전 이미지가 사라진다.
+# remote-deploy.sh 가 배포에 성공한 뒤에 정리한다.
