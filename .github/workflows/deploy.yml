@@ -25,13 +25,13 @@ concurrency:
 permissions:
   contents: read
 
-# 비밀값이 아니다. 역할은 이 레포의 main 에서 실행된 워크플로만 받을 수 있다(역할의 신뢰 정책).
-# 서버를 바꾸면 여기 값을 PR 로 고친다.
+# 배포 대상은 레포 밖(GitHub Secrets)에 둔다. 공개 레포라 계정 ID 가 드러나지 않게 하고, Secrets 는 로그에서도 가려진다.
+# 역할은 이 레포의 main 에서 실행된 워크플로만 받을 수 있다(역할의 신뢰 정책).
 env:
   AWS_REGION: ap-northeast-2
-  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::937185839071:role/github-deploy-role
-  DEPLOY_BUNDLE_BUCKET: devica-deploy-bundles-937185839071
-  PROD_INSTANCE_ID: i-06261c015a9b4c56e
+  AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+  DEPLOY_BUNDLE_BUCKET: ${{ secrets.DEPLOY_BUNDLE_BUCKET }}
+  PROD_INSTANCE_ID: ${{ secrets.PROD_INSTANCE_ID }}
 
 jobs:
   deploy:
