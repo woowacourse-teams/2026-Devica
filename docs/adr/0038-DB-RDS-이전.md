@@ -1,6 +1,6 @@
 # 38. dev·prod DB를 MySQL 컨테이너에서 RDS로 옮긴다
 
-- 상태: Accepted
+- 상태: Superseded by 0061
 - 날짜: 2026-10-07
 
 ## 상황 (조건)
