@@ -1,0 +1,160 @@
+name: Deploy (prod)
+
+# main 에 push 되면 운영 서버에 배포한다. 옛 계정의 CodePipeline 을 대신한다.
+#
+#   테스트 → arm64 이미지 빌드 → 번들(image.tar + 설정 파일)을 S3 에 업로드
+#   → OIDC 로 github-deploy-role 을 받아 SSM send-command 로 서버에서 scripts/remote-deploy.sh 실행
+#
+# 수동 실행(Run workflow)에 image_tag 를 넣으면 빌드 없이 그 태그의 번들을 다시 배포한다(롤백).
+# 번들은 버킷 수명 주기로 14일 뒤 지워지므로 그보다 오래된 태그로는 되돌릴 수 없다.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "다시 배포할 이미지 태그(커밋 SHA 앞 7자리). 비우면 현재 main 을 빌드해 배포한다"
+        required: false
+        default: ""
+
+# 배포가 겹치면 서버에서 컨테이너 교체가 섞인다. 취소하지 않고 순서대로 실행한다.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# 비밀값이 아니다. 역할은 이 레포의 main 에서 실행된 워크플로만 받을 수 있다(역할의 신뢰 정책).
+# 서버를 바꾸면 여기 값을 PR 로 고친다.
+env:
+  AWS_REGION: ap-northeast-2
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::937185839071:role/github-deploy-role
+  DEPLOY_BUNDLE_BUCKET: devica-deploy-bundles-937185839071
+  PROD_INSTANCE_ID: i-06261c015a9b4c56e
+
+jobs:
+  deploy:
+    # 서버가 Graviton(arm64)이라 이미지도 arm64 여야 한다. ARM 러너에서 빌드해 에뮬레이션을 피한다.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    # OIDC 토큰은 이 잡에서만 발급한다. PR 에서 도는 CI 에는 AWS 권한이 닿지 않는다.
+    permissions:
+      contents: read
+      id-token: write
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: devica_test
+          TZ: Asia/Seoul
+        ports:
+          # ci.yml 과 같다. src/test/resources/application.yml 의 TEST_DB_PORT 와 맞춰져 있다.
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-retries=10
+
+    steps:
+      - name: 배포할 태그 정하기
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            echo "rollback=true" >> "$GITHUB_OUTPUT"
+            echo "빌드 없이 기존 번들 $INPUT_TAG 를 다시 배포한다."
+          else
+            echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "rollback=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 코드 체크아웃
+        if: steps.tag.outputs.rollback == 'false'
+        uses: actions/checkout@v4
+
+      - name: JDK 21 설정
+        if: steps.tag.outputs.rollback == 'false'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Gradle 설정
+        if: steps.tag.outputs.rollback == 'false'
+        uses: gradle/actions/setup-gradle@v4
+
+      # bootJar 가 아니라 build 를 쓴다. main 에 합쳐진 트리는 CI 가 검증한 적 없는 조합일 수 있다.
+      - name: 빌드 및 테스트
+        if: steps.tag.outputs.rollback == 'false'
+        run: ./gradlew build
+
+      - name: 이미지 빌드와 배포 번들 만들기
+        if: steps.tag.outputs.rollback == 'false'
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          docker build -t "devica:${IMAGE_TAG}" .
+          mkdir -p bundle
+          docker save "devica:${IMAGE_TAG}" -o bundle/image.tar
+          echo "${IMAGE_TAG}" > bundle/image-tag.txt
+          cp docker-compose.server.yml bundle/
+          cp -r monitoring nginx scripts bundle/
+          chmod +x bundle/scripts/*.sh
+          tar -cf "bundle-${IMAGE_TAG}.tar" -C bundle .
+          ls -lh "bundle-${IMAGE_TAG}.tar"
+
+      - name: AWS 권한 받기 (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 번들 업로드
+        if: steps.tag.outputs.rollback == 'false'
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          aws s3 cp "bundle-${IMAGE_TAG}.tar" "s3://${DEPLOY_BUNDLE_BUCKET}/prod/${IMAGE_TAG}.tar" --only-show-errors
+
+      - name: 서버에서 배포 실행 (SSM)
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # 서버는 번들을 받아 /opt/app/release 에 풀고 remote-deploy.sh 를 실행한다.
+          # 헬스체크가 실패하면 remote-deploy.sh 가 직전 이미지로 되돌리고 실패로 끝난다.
+          COMMANDS=$(jq -nc --arg bucket "$DEPLOY_BUNDLE_BUCKET" --arg tag "$IMAGE_TAG" --arg region "$AWS_REGION" '[
+            "set -eu",
+            "rm -rf /opt/app/release && mkdir -p /opt/app/release",
+            "aws s3 cp s3://\($bucket)/prod/\($tag).tar /tmp/devica-bundle.tar --region \($region) --only-show-errors",
+            "tar -xf /tmp/devica-bundle.tar -C /opt/app/release && rm -f /tmp/devica-bundle.tar",
+            "bash /opt/app/release/scripts/remote-deploy.sh"
+          ]')
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$PROD_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "devica deploy ${IMAGE_TAG}" \
+            --parameters "{\"commands\":${COMMANDS},\"executionTimeout\":[\"900\"]}" \
+            --query Command.CommandId --output text)
+          echo "SSM 명령 ID: ${COMMAND_ID} (Systems Manager > 명령 실행 에서도 볼 수 있다)"
+
+          # 끝날 때까지 기다린다. 실패로 끝나면 wait 가 에러를 내지만, 서버 로그를 먼저 보여 주고 실패시킨다.
+          set +e
+          aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$PROD_INSTANCE_ID"
+          set -e
+
+          aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$PROD_INSTANCE_ID" \
+            --query '{status: Status, stdout: StandardOutputContent, stderr: StandardErrorContent}' --output json \
+            | jq -r '"상태: \(.status)\n--- stdout ---\n\(.stdout)\n--- stderr ---\n\(.stderr)"'
+
+          STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$PROD_INSTANCE_ID" \
+            --query Status --output text)
+          if [ "$STATUS" != "Success" ]; then
+            echo "::error::배포 실패 (${STATUS}). 서버가 직전 이미지로 되돌렸는지 위 로그를 확인한다."
+            exit 1
+          fi

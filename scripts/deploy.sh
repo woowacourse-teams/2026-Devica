@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CodeDeploy 의 AfterInstall 훅. 번들에 실려온 이미지를 올리고 컨테이너를 교체한다.
+# 번들에 실려온 이미지를 올리고 컨테이너를 교체한다. scripts/remote-deploy.sh 가 실행한다.
 # 번들 안의 image.tar 에 의존하므로 배포가 끝난 뒤 단독으로 다시 실행할 수는 없다.
 set -euo pipefail
 
@@ -15,7 +15,7 @@ IMAGE_TAG="$(cat "${RELEASE_DIR}/image-tag.txt")"
 echo "배포할 이미지 태그: ${IMAGE_TAG}"
 
 docker load -i "${RELEASE_DIR}/image.tar"
-# 롤백은 CodeDeploy 가 이전 리비전 번들을 다시 받으므로 여기 남겨둘 이유가 없다.
+# 롤백은 서버에 남은 이전 이미지나 S3 의 이전 번들로 하므로 여기 남겨둘 이유가 없다.
 rm -f "${RELEASE_DIR}/image.tar"
 
 # 배포되는 커밋의 compose 파일이 항상 적용되게 한다.
