@@ -68,4 +68,5 @@ artifacts:
     - image-tag.txt
     - docker-compose.server.yml
     - monitoring/*
+    - nginx/**/*
     - scripts/*
