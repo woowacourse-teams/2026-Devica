@@ -21,6 +21,7 @@ rm -f "${RELEASE_DIR}/image.tar"
 # 배포되는 커밋의 compose 파일이 항상 적용되게 한다.
 install -m 644 "${RELEASE_DIR}/docker-compose.server.yml" "${APP_DIR}/docker-compose.server.yml"
 install -D -m 644 "${RELEASE_DIR}/monitoring/config.alloy" "${APP_DIR}/monitoring/config.alloy"
+install -D -m 644 "${RELEASE_DIR}/nginx/templates/default.conf.template" "${APP_DIR}/nginx/templates/default.conf.template"
 
 cd "${APP_DIR}"
 
@@ -55,7 +56,12 @@ else
   echo "IMAGE_TAG=${IMAGE_TAG}" >> .env
 fi
 
+# app 이 의존하는 mysql 도 함께 뜬다.
 docker compose -f docker-compose.server.yml up -d app
+
+# nginx 설정 템플릿도 배포되는 커밋의 것을 쓴다. 마운트라 내용이 바뀌어도 up 이 교체하지 않으므로 restart 한다.
+docker compose -f docker-compose.server.yml up -d nginx
+docker compose -f docker-compose.server.yml restart nginx
 
 # 수집 에이전트는 이미지를 받지 못하거나 뜨지 못해도 앱 배포를 실패시키지 않는다.
 # 설정 파일은 마운트라서 내용이 바뀌어도 up 이 컨테이너를 교체하지 않는다. restart 로 새 설정을 읽게 한다.
