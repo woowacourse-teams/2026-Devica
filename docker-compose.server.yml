@@ -5,13 +5,24 @@ services:
     image: devica:${IMAGE_TAG}
     pull_policy: never
     container_name: devica-app
-    env_file: .env
+    # .env 를 통째로 넘기지 않고 앱이 읽는 값만 적는다. .env 에는 MySQL root 비밀번호, Grafana 토큰처럼
+    # 다른 컨테이너용 비밀값이 함께 있어, 통째로 넘기면 앱이 뚫렸을 때 그 값까지 드러난다.
+    # 앱에 새 환경변수를 추가하면 여기에도 적어야 컨테이너에 전달된다.
     environment:
       # 필수 환경변수가 .env에 없으면 컨테이너를 만들기 전에 실패한다.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:?각 서버의 .env 에 SPRING_PROFILES_ACTIVE 를 지정한다}
       PRODUCT_IMAGE_BASE_URL: ${PRODUCT_IMAGE_BASE_URL:?각 서버의 .env 에 PRODUCT_IMAGE_BASE_URL 을 지정한다}
-      # DB 는 같은 compose 의 mysql 컨테이너다. 서비스 이름으로 찾는다.
+      # DB 는 같은 compose 의 mysql 컨테이너다. 서비스 이름으로 찾는다. 앱은 root 가 아닌 앱 계정으로 붙는다.
       DB_HOST: mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?각 서버의 .env 에 MYSQL_DATABASE 를 지정한다}
+      MYSQL_USER: ${MYSQL_USER:?각 서버의 .env 에 MYSQL_USER 를 지정한다}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?각 서버의 .env 에 MYSQL_PASSWORD 를 지정한다}
+      # 선택값. 빈 문자열로 넘기면 application.yml 의 기본값 대신 빈 값이 쓰이므로, 기본값을 application.yml 과 같게 둔다.
+      DEVICA_PUBLIC_BASE_URL: ${DEVICA_PUBLIC_BASE_URL:-https://devica.co.kr}
+      COUPANG_ACCESS_KEY: ${COUPANG_ACCESS_KEY:-}
+      COUPANG_SECRET_KEY: ${COUPANG_SECRET_KEY:-}
+      COUPANG_PRICE_REFRESH_ENABLED: ${COUPANG_PRICE_REFRESH_ENABLED:-false}
+      COUPANG_PRICE_REFRESH_CRON: ${COUPANG_PRICE_REFRESH_CRON:-0 0 4 * * *}
       TZ: Asia/Seoul
       LOGGING_FILE_NAME: /var/log/devica/app.log
       LOGGING_STRUCTURED_FORMAT_FILE: ecs
