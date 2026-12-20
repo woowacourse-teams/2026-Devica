@@ -116,6 +116,8 @@ function useNow(enabled: boolean) {
     if (!enabled) {
       return;
     }
+    // 공지를 처음 받은 순간에도 지금 시각으로 판단하도록 먼저 한 번 잰다.
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
     return () => window.clearInterval(timer);
   }, [enabled]);
@@ -149,11 +151,12 @@ function useBannerHeight(shown: boolean) {
 export function SiteNotice() {
   const notice = useNotice();
   const now = useNow(notice !== null);
-  const [dismissed, setDismissed] = useState(false);
+  // 닫은 공지의 키. 열린 탭에서 일정이나 문구가 바뀐 새 공지를 받으면 다시 띄운다.
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   const active = notice !== null && now < notice.end.getTime();
   const ongoing = active && now >= notice.start.getTime();
-  const shown = active && (ongoing || !(dismissed || isDismissed(notice)));
+  const shown = active && (ongoing || !(dismissedKey === notice.key || isDismissed(notice)));
   const bannerRef = useBannerHeight(shown);
 
   if (!shown || notice === null) {
@@ -162,7 +165,7 @@ export function SiteNotice() {
 
   const dismiss = () => {
     rememberDismissed(notice);
-    setDismissed(true);
+    setDismissedKey(notice.key);
   };
 
   return (
