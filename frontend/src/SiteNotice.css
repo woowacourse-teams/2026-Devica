@@ -1,0 +1,56 @@
+.site-notice {
+    border-bottom: 1px solid var(--divider);
+    color: var(--text);
+    background: var(--surface-1);
+}
+
+.site-notice__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    max-width: var(--content);
+    min-height: 48px;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-8) var(--space-8) var(--page-gutter);
+}
+
+.site-notice__text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+
+.site-notice__text strong {
+    margin-right: var(--space-4);
+    font-weight: 600;
+}
+
+.site-notice__close {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* 랜딩에서 히어로 위에 겹친 헤더를 배너 아래로 내린다. 높이는 SiteNotice 가 잰다. */
+.site-notice + .site-header:has(+ .probe--home) {
+    top: var(--site-notice-height, 0px);
+}
+
+/* 닫기 버튼이 없는 점검 중 배너는 오른쪽 여백을 본문과 맞춘다. */
+.site-notice__inner:not(:has(.site-notice__close)) {
+    padding-right: var(--page-gutter);
+}
+
+/* 모바일 메뉴는 헤더가 화면 맨 위에 있다고 보고 그 아래를 덮으므로, 메뉴를 여는 동안 배너를 숨긴다(SiteLayout.css). */
+.site-notice:has(+ .site-header[data-menu-open="true"]) {
+    display: none;
+}
