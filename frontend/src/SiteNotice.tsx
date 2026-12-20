@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloseIcon } from './ProductListView';
+import { CloseIcon } from './icons';
 import './SiteNotice.css';
 
 // 점검 공지 설정 파일. 공지를 띄우거나 끌 때는 코드가 아니라 이 파일만 고친다(docs/점검_공지_가이드.md).
