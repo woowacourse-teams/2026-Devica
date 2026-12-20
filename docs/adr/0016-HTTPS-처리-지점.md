@@ -1,6 +1,6 @@
 # 16. HTTPS 처리를 ALB에 맡긴다
 
-- 상태: Accepted
+- 상태: Superseded by 0059
 - 날짜: 2026-08-17
 
 ## 상황 (조건)

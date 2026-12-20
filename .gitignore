@@ -29,3 +29,6 @@ CLAUDE.local.md
 
 # Python 바이트코드 캐시(recommendation-improvement/ 테스트 실행 시 생김)
 __pycache__/
+
+# 서버의 인증서와 Cloudflare 토큰. 레포에 올리지 않는다.
+certbot/

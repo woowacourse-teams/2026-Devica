@@ -48,7 +48,8 @@
     font-size: 16px;
     transition:
         border-color 150ms ease-out,
-        background-color 150ms ease-out;
+        background-color 150ms ease-out,
+        scale 160ms var(--ease-out);
 }
 
 /* 한 줄에 120px 도 남지 않으면 필터·정렬 버튼이 다음 줄로 내려간다. */
@@ -63,6 +64,12 @@
     color: var(--text-muted);
 }
 
+.product-search:has(input:focus-visible) {
+    outline: 2px solid var(--lime);
+    outline-offset: 2px;
+}
+
+/* 입력칸 자체의 외곽선은 지웠으므로 감싼 칸에 포커스를 보인다. */
 .product-search:has(input:focus-visible) {
     outline: 2px solid var(--lime);
     outline-offset: 2px;
@@ -93,9 +100,11 @@
     cursor: pointer;
 }
 
-.product-filter-toggle:hover,
-.menu-button__trigger:hover {
-    border-color: var(--accent);
+@media (hover: hover) {
+    .product-filter-toggle:hover,
+    .menu-button__trigger:hover {
+        border-color: var(--accent);
+    }
 }
 
 .product-filter-toggle[aria-expanded="true"],
@@ -160,7 +169,7 @@
     border-radius: var(--radius-16);
     padding: var(--space-4);
     background: var(--surface-1);
-    box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+    box-shadow: 0 16px 40px var(--menu-shadow);
     opacity: 0;
     scale: 0.96;
     translate: 0 -4px;
@@ -327,6 +336,7 @@ html:has(.product-filter-sheet[open]) {
 .product-filter-sheet__body {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0 var(--space-20);
 }
 
@@ -436,8 +446,10 @@ html:has(.product-filter-sheet[open]) {
     transition: border-color 150ms ease-out;
 }
 
-.product-card:hover {
-    border-color: var(--accent);
+@media (hover: hover) {
+    .product-card:hover {
+        border-color: var(--accent);
+    }
 }
 
 .product-card--skeleton {
@@ -554,6 +566,23 @@ html:has(.product-filter-sheet[open]) {
 .product-card__price strong {
     color: var(--lime);
     font-size: 18px;
+}
+
+/* 가격과 상태 표시를 한 덩어리로 묶어 데스크톱의 양끝 정렬에서도 붙어 있게 한다. */
+.product-card__amount {
+    font-weight: inherit;
+}
+
+/* 판매 중인 곳이 없어 품절 전 가격을 보여 줄 때 가격 옆에 상태를 붙여 지금 살 수 있는 가격과 구분한다. */
+.product-card__sold-out {
+    margin-left: var(--space-8);
+    border-radius: var(--radius-pill);
+    padding: 2px var(--space-8);
+    color: var(--text);
+    background: var(--divider);
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
 }
 
 /* 목록 상태. */

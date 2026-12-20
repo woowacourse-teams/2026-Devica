@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# CodeDeploy 의 ValidateService 훅. 새 컨테이너가 실제로 요청을 받는지 확인한다.
+# 새 컨테이너가 실제로 요청을 받는지 확인한다. scripts/remote-deploy.sh 가 실행한다.
 #
-# 실패하면 exit 1 만 한다. 롤백은 여기서 하지 않는다.
-# 배포그룹의 "배포 실패 시 롤백"이 이전 성공 리비전을 재배포하는데, 그 번들에는 그때의
-# image-tag.txt 가 들어 있어 정확히 이전 이미지로 돌아간다. 직접 구현하는 것보다 정확하다.
+# 실패하면 exit 1 만 한다. 롤백은 remote-deploy.sh 가 한다.
 set -euo pipefail
 
-# compose 가 호스트 80 -> 컨테이너 8080 을 매핑하므로 호스트의 80 을 본다.
+# 앱을 직접 본다. 80 은 nginx 가 HTTPS 로 리다이렉트하고, 443 은 인증서 문제와 앱 문제를 구분하지 못한다.
+# compose 가 앱의 8080 을 호스트 루프백에만 연다.
 # Actuator 는 호스트에 열지 않는 관리 포트에 있으므로 메인 포트의 readiness 경로를 쓴다.
-HEALTH_URL="http://localhost/readyz"
+HEALTH_URL="http://127.0.0.1:8080/readyz"
 MAX_ATTEMPTS=20
 INTERVAL=3
 

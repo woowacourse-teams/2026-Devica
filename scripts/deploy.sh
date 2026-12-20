@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CodeDeploy 의 AfterInstall 훅. 번들에 실려온 이미지를 올리고 컨테이너를 교체한다.
+# 번들에 실려온 이미지를 올리고 컨테이너를 교체한다. scripts/remote-deploy.sh 가 실행한다.
 # 번들 안의 image.tar 에 의존하므로 배포가 끝난 뒤 단독으로 다시 실행할 수는 없다.
 set -euo pipefail
 
@@ -15,12 +15,13 @@ IMAGE_TAG="$(cat "${RELEASE_DIR}/image-tag.txt")"
 echo "배포할 이미지 태그: ${IMAGE_TAG}"
 
 docker load -i "${RELEASE_DIR}/image.tar"
-# 롤백은 CodeDeploy 가 이전 리비전 번들을 다시 받으므로 여기 남겨둘 이유가 없다.
+# 롤백은 서버에 남은 이전 이미지나 S3 의 이전 번들로 하므로 여기 남겨둘 이유가 없다.
 rm -f "${RELEASE_DIR}/image.tar"
 
 # 배포되는 커밋의 compose 파일이 항상 적용되게 한다.
 install -m 644 "${RELEASE_DIR}/docker-compose.server.yml" "${APP_DIR}/docker-compose.server.yml"
 install -D -m 644 "${RELEASE_DIR}/monitoring/config.alloy" "${APP_DIR}/monitoring/config.alloy"
+install -D -m 644 "${RELEASE_DIR}/nginx/templates/default.conf.template" "${APP_DIR}/nginx/templates/default.conf.template"
 
 cd "${APP_DIR}"
 
@@ -55,7 +56,12 @@ else
   echo "IMAGE_TAG=${IMAGE_TAG}" >> .env
 fi
 
+# app 이 의존하는 mysql 도 함께 뜬다.
 docker compose -f docker-compose.server.yml up -d app
+
+# nginx 설정 템플릿도 배포되는 커밋의 것을 쓴다. 마운트라 내용이 바뀌어도 up 이 교체하지 않으므로 restart 한다.
+docker compose -f docker-compose.server.yml up -d nginx
+docker compose -f docker-compose.server.yml restart nginx
 
 # 수집 에이전트는 이미지를 받지 못하거나 뜨지 못해도 앱 배포를 실패시키지 않는다.
 # 설정 파일은 마운트라서 내용이 바뀌어도 up 이 컨테이너를 교체하지 않는다. restart 로 새 설정을 읽게 한다.
@@ -63,6 +69,5 @@ if ! { docker compose -f docker-compose.server.yml up -d alloy && docker compose
   echo "alloy 를 띄우지 못했다. 앱 배포는 계속한다."
 fi
 
-# 태그가 붙은 옛 이미지는 dangling 이 아니라서 그냥 두면 계속 쌓인다.
-# 배포마다 레이어가 늘어나므로 일주일치만 남긴다.
-docker image prune -af --filter "until=168h"
+# 옛 이미지 정리는 여기서 하지 않는다. 헬스체크 전에 지우면 실패했을 때 되돌릴 직전 이미지가 사라진다.
+# remote-deploy.sh 가 배포에 성공한 뒤에 정리한다.

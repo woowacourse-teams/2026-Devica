@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChoiceGroup } from './ChoiceGroup';
 import { useFetched, usePaged } from './fetched';
+import { CheckIcon, ChevronIcon, CloseIcon, FilterIcon, SearchIcon, SortIcon } from './icons';
 import { ProductImage } from './ProductImage';
 import {
   COLOR_GAMUT_FILTER_LABELS,
@@ -25,12 +26,14 @@ import {
   type SortType,
   STORAGE_STEPS,
   searchingLine,
+  soldOutLabel,
   specCondition,
   validTier,
 } from './products';
 import { osValueOf, type Spec } from './recommendation';
 import { currentNavState, navigateInside } from './routes';
 import { SearchLoadingView } from './SearchLoadingView';
+import { SPEC_LABELS } from './specLabels';
 import { useCompact } from './useCompact';
 import './ProductListView.css';
 
@@ -347,13 +350,13 @@ export function ProductListView({
         onChange={(raw) => change('brand', raw === '' ? null : raw)}
       />
       <Filter
-        label="MEMORY"
+        label={SPEC_LABELS.MEMORY}
         value={condition.memoryGb === null ? '' : String(condition.memoryGb)}
         choices={MEMORY_STEPS.map((memory) => ({ value: String(memory), label: `${memory}GB 이상` }))}
         onChange={(raw) => change('memoryGb', raw === '' ? null : Number(raw))}
       />
       <Filter
-        label="STORAGE"
+        label={SPEC_LABELS.STORAGE}
         value={condition.storageGb === null ? '' : String(condition.storageGb)}
         choices={STORAGE_STEPS.map((storage) => ({
           value: String(storage),
@@ -620,7 +623,7 @@ function MenuButton({ id, label, options, value, display, onChange }: MenuButton
         onClick={() => setOpen(!open)}
       >
         {display}
-        <ChevronIcon />
+        <ChevronIcon className="menu-button__chevron" />
       </button>
       <div
         className="menu-button__menu"
@@ -663,6 +666,8 @@ function ProductCard({
   onDetail: (productId: number) => void;
 }) {
   const match = showsMatch ? product.specMatch : null;
+  // 판매 중인 곳이 없어 품절 전 마지막 가격을 보여 줄 때만 상태를 붙인다.
+  const soldOut = product.minPrice === null ? null : soldOutLabel(product.priceStatus);
   const specs = CARD_SPECS.map((code) => ({ code, label: cardSpecLabel(product, code) })).filter(
     ({ label }) => label !== '',
   );
@@ -703,7 +708,10 @@ function ProductCard({
         </ul>
         <p className="product-card__price">
           <span>최저가</span>
-          <strong>{formatPrice(product.minPrice)}</strong>
+          <b className="product-card__amount">
+            <strong>{formatPrice(product.minPrice)}</strong>
+            {soldOut !== null && <small className="product-card__sold-out">{soldOut}</small>}
+          </b>
         </p>
       </div>
     </a>
@@ -882,8 +890,11 @@ function conditionLabels(
     { field: 'cpuTier', label: tier !== undefined ? cpuFilterLabel(tier) : null },
     { field: 'gpuTier', label: gpu !== undefined ? gpuFilterLabel(gpu) : null },
     { field: 'colorGamut', label: colorGamut !== null ? COLOR_GAMUT_FILTER_LABELS[colorGamut] : null },
-    { field: 'memoryGb', label: memoryGb !== null ? `MEMORY ${memoryGb}GB 이상` : null },
-    { field: 'storageGb', label: storageGb !== null ? `STORAGE ${formatStorage(storageGb)} 이상` : null },
+    { field: 'memoryGb', label: memoryGb !== null ? `${SPEC_LABELS.MEMORY} ${memoryGb}GB 이상` : null },
+    {
+      field: 'storageGb',
+      label: storageGb !== null ? `${SPEC_LABELS.STORAGE} ${formatStorage(storageGb)} 이상` : null,
+    },
   ];
   return labels.flatMap(({ field, label }) => (label === null ? [] : [{ field, label }]));
 }
@@ -900,111 +911,4 @@ function specItem(product: Product, code: string): ProductSpecItem | undefined {
 
 function specValue(product: Product, code: string): string {
   return specItem(product, code)?.displayValue ?? '';
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-3.5-3.5" />
-    </svg>
-  );
-}
-
-function SortIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
-    </svg>
-  );
-}
-
-function FilterIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    >
-      <path d="M4 6h16M7 12h10M10 18h4" />
-    </svg>
-  );
-}
-
-export function CloseIcon({ size }: { size: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg
-      className="menu-button__chevron"
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 12l5 5L20 7" />
-    </svg>
-  );
 }

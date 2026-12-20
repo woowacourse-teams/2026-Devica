@@ -21,8 +21,8 @@
 | [0013](0013-CI-도구.md)            | CI 도구로 GitHub Actions를 사용한다                      | Accepted           |
 | [0014](0014-CD-파이프라인.md)         | CD 파이프라인으로 AWS CodePipeline과 CodeDeploy를 사용한다    | Accepted           |
 | [0015](0015-배포-이미지-전달-방식.md)     | 배포 이미지를 레지스트리 없이 배포 번들로 전달한다                     | Accepted           |
-| [0016](0016-HTTPS-처리-지점.md)      | HTTPS 처리를 ALB에 맡긴다                               | Accepted           |
-| [0017](0017-서버-환경-분리.md)         | 개발 서버는 public subnet에, 운영 서버는 private subnet에 둔다 | Accepted           |
+| [0016](0016-HTTPS-처리-지점.md)      | HTTPS 처리를 ALB에 맡긴다                               | Superseded by 0059 |
+| [0017](0017-서버-환경-분리.md)         | 개발 서버는 public subnet에, 운영 서버는 private subnet에 둔다 | Superseded by 0060 |
 | [0018](0018-환경-분리.md)            | 개발 환경과 운영 환경을 분리한다                               | Accepted           |
 | [0019](0019-환경별-설정-관리.md)        | 환경별 설정을 프로파일과 서버 환경 변수로 나눈다                      | Accepted           |
 | [0020](0020-API-문서화.md)          | API 문서화에 springdoc-openapi를 사용한다                 | Accepted           |
@@ -43,7 +43,7 @@
 | [0035](0035-로그-수집기.md) | 로그 수집기로 Grafana Alloy를 사용한다 | Accepted |
 | [0036](0036-로그-수집-방식.md) | 앱·DB 로그를 전용 디렉터리에 저장하고 Alloy가 읽는다 | Accepted |
 | [0037](0037-프론트엔드-리뷰-결과-기록-방식.md) | 프론트엔드 리뷰 결과를 커밋 트레일러로 남긴다 | Accepted |
-| [0038](0038-DB-RDS-이전.md) | dev·prod DB를 MySQL 컨테이너에서 RDS로 옮긴다 | Accepted |
+| [0038](0038-DB-RDS-이전.md) | dev·prod DB를 MySQL 컨테이너에서 RDS로 옮긴다 | Superseded by 0061 |
 | [0039](0039-성능-테스트-도구.md) | 성능 테스트 도구로 k6를 사용한다 | Accepted |
 | [0040](0040-성능-테스트-판정-기준.md) | 성능 테스트의 통과 기준을 서버 처리 시간 p95 200ms, 오류율 1%로 정한다 | Accepted |
 | [0041](0041-성능-테스트-측정-범위.md) | 성능 테스트는 API 하나씩, 개발 서버에서 잰다 | Accepted |
@@ -51,8 +51,8 @@
 | [0043](0043-제품-목록-최저가-사전-계산.md) | 제품 목록의 최저가를 제품별 최저가 테이블에 미리 계산해 둔다 | Accepted |
 | [0045](0045-가격순-목록-최저가-인덱스.md) | 가격순 제품 목록을 위해 최저가에 오름차순 인덱스를 추가한다 | Accepted |
 | [0046](0046-추천-콘텐츠-위치.md) | 추천 질문과 판단 규칙을 사용 목적별 YAML 파일에 둔다 | Accepted |
-| [0047](0047-RDS-지표-수집-방식.md) | RDS 지표를 Alloy가 CloudWatch에서 읽어 Grafana Cloud로 보낸다 | Accepted |
-| [0048](0048-RDS-감시-항목과-알림-기준.md) | RDS는 저장 공간·CPU 크레딧·수집 끊김에만 알림을 걸고 나머지는 대시보드로 본다 | Accepted |
+| [0047](0047-RDS-지표-수집-방식.md) | RDS 지표를 Alloy가 CloudWatch에서 읽어 Grafana Cloud로 보낸다 | Superseded by 0061 |
+| [0048](0048-RDS-감시-항목과-알림-기준.md) | RDS는 저장 공간·CPU 크레딧·수집 끊김에만 알림을 걸고 나머지는 대시보드로 본다 | Superseded by 0061 |
 | [0049](0049-제품-추천-개선-루프-실행-방식.md) | 제품 추천 개선 루프를 OS 의 예약 실행 기능으로 에이전트 CLI 로 실행한다 | Accepted |
 | [0050](0050-점수-해석-규칙-위치.md) | 사용 목적별 점수 구간과 Mac CPU 상한을 정의서에 둔다 | Accepted |
 | [0051](0051-화면-GPU-권장-표현-방식.md) | 노트북의 GPU 는 `gpu` 테이블의 벤치마크 점수로, 화면 색 영역은 노트북 행의 등급으로 저장한다 | Accepted |
@@ -60,6 +60,12 @@
 | [0053](0053-성능-테스트-용량-판정.md) | 성능 테스트의 용량을 예상 트래픽의 몇 배까지 성능 기준을 지키는지로 잰다 | Accepted |
 | [0054](0054-제품-맞춤-목록-결과-캐시.md) | 제품 목록의 조회 결과를 캐시한다 | Accepted |
 | [0055](0055-제품-목록-캐시-구현.md) | 제품 목록 캐시로 Caffeine 로컬 캐시를 사용한다 | Accepted |
+| [0056](0056-DB-타임아웃.md) | DB에 장애가 나도 DB 요청이 스레드를 오래 붙잡지 않도록 커넥션 타임아웃과 소켓 타임아웃을 둔다 | Accepted |
+| [0057](0057-DB-요청-스레드-수-제한.md) | DB에 장애가 나도 DB를 쓰지 않는 API가 응답하도록 DB 요청이 차지하는 톰캣 스레드 수를 제한한다 | Accepted |
+| [0058](0058-팀-AWS-계정-이전.md) | 인프라를 팀 소유 AWS 계정(무료 플랜)으로 옮긴다 | Accepted |
+| [0059](0059-HTTPS-Nginx-처리.md) | HTTPS를 EC2 안의 Nginx에서 처리하고 인증서는 Certbot(DNS-01)으로 갱신한다 | Accepted |
+| [0060](0060-서버-서브넷-배치.md) | 서버를 public subnet에 두고 보안 그룹으로 80·443만 연다 | Accepted |
+| [0061](0061-DB-서버-내부-MySQL.md) | DB를 서버 안의 MySQL 컨테이너로 운영하고 S3에 백업한다 | Accepted |
 | [0062](0062-점검-공지-배너.md) | 점검 공지 배너는 S3 설정 파일을 읽어 띄운다 | Accepted |
 
 ## 작성 방법

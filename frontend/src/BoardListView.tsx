@@ -4,6 +4,7 @@ import { track } from './analytics';
 import { BoardByline } from './BoardShared';
 import { BOARD_POSTS_CACHE, type BoardPostSummary, type BoardScope, fetchBoardPosts } from './board';
 import { keepLatestStartingWith, usePaged } from './fetched';
+import { PlusIcon } from './icons';
 import { boardUrl, currentNavState, type NavState, PATHS, query } from './routes';
 import { purposeShortName, type Served } from './selection';
 import { useBoardRequest } from './useBoardRequest';
@@ -41,18 +42,7 @@ export function BoardListView({ scope, page }: { scope: ListScope; page: number 
         state={{ from: 'board' } satisfies NavState}
         onClick={() => rememberScroll()}
       >
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <PlusIcon />
         <span className="board-write-button__label">글쓰기</span>
       </Link>
     </div>

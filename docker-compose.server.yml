@@ -10,7 +10,8 @@ services:
       # 필수 환경변수가 .env에 없으면 컨테이너를 만들기 전에 실패한다.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:?각 서버의 .env 에 SPRING_PROFILES_ACTIVE 를 지정한다}
       PRODUCT_IMAGE_BASE_URL: ${PRODUCT_IMAGE_BASE_URL:?각 서버의 .env 에 PRODUCT_IMAGE_BASE_URL 을 지정한다}
-      DB_HOST: ${DB_HOST:?각 서버의 .env 에 DB_HOST 를 지정한다}
+      # DB 는 같은 compose 의 mysql 컨테이너다. 서비스 이름으로 찾는다.
+      DB_HOST: mysql
       TZ: Asia/Seoul
       LOGGING_FILE_NAME: /var/log/devica/app.log
       LOGGING_STRUCTURED_FORMAT_FILE: ecs
@@ -29,9 +30,77 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    # 바깥 요청은 nginx 가 받는다. 배포 검증(validate.sh)만 서버 안에서 직접 부르도록 루프백에만 연다.
     ports:
-      - "80:8080"
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
     restart: unless-stopped
+
+  # RDS 를 대신한다. 포트를 호스트에 열지 않아 같은 도커 네트워크의 app 만 접속한다.
+  # MYSQL_USER 는 MYSQL_DATABASE 에만 권한을 가진 앱 계정으로 첫 기동 때 만들어진다.
+  mysql:
+    image: mysql:8.4
+    container_name: devica-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?각 서버의 .env 에 MYSQL_ROOT_PASSWORD 를 지정한다}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?각 서버의 .env 에 MYSQL_DATABASE 를 지정한다}
+      MYSQL_USER: ${MYSQL_USER:?각 서버의 .env 에 MYSQL_USER 를 지정한다}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?각 서버의 .env 에 MYSQL_PASSWORD 를 지정한다}
+      TZ: Asia/Seoul
+    # RDS 파라미터 그룹과 같은 값이다. 시간대가 UTC 로 돌아가면 NOW() 를 쓰는 마이그레이션이 다른 값을 넣는다.
+    # 메모리 2GB 서버에 앱과 함께 올라가므로 버퍼 풀을 줄인다.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=Asia/Seoul
+      - --innodb-buffer-pool-size=256M
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ALB 를 대신해 443 에서 TLS 를 끝내고 app 으로 넘긴다. 호스트에 포트를 여는 유일한 컨테이너다.
+  # templates 의 ${SERVER_NAME} 은 이미지가 기동할 때 환경변수로 채운다.
+  # 인증서가 없으면 뜨지 않는다. 처음에는 배포 가이드의 절차로 인증서를 먼저 받는다.
+  nginx:
+    image: nginx:1.30.9-alpine
+    container_name: devica-nginx
+    environment:
+      SERVER_NAME: ${SERVER_NAME:?각 서버의 .env 에 SERVER_NAME 을 지정한다}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - app
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # 인증서 발급·갱신 때만 run 으로 실행한다. profile 이 있어 up 으로는 뜨지 않는다.
+  # Cloudflare DNS 에 TXT 레코드를 만들어 소유를 증명하므로, DNS 가 아직 이 서버를 가리키지 않아도 발급된다.
+  certbot:
+    image: certbot/dns-cloudflare:v5.12.1
+    profiles: [ certbot ]
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/cloudflare.ini:/run/secrets/cloudflare.ini:ro
 
   # 접속 정보가 .env 에 없어도 앱 배포는 막지 않는다. 이때는 이 컨테이너만 실패한다.
   alloy:
@@ -70,6 +139,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  mysql-data:
   # 배포 스크립트가 Alloy 를 띄우기 전에 만들고 권한을 맞춘다. compose 가 만들면 이미 있는 볼륨과 이름만 같아 경고가 난다.
   alloy-data:
     external: true

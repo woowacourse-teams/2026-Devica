@@ -5,10 +5,20 @@ spring:
   profiles:
     default: local
 
+  datasource:
+    hikari:
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:2000}
+      validation-timeout: 1000
+      data-source-properties:
+        socketTimeout: ${DB_SOCKET_TIMEOUT_MS:5000}
+
   flyway:
     enabled: true
     # 이력 없는 기존 DB 를 기준선으로 삼지 않는다. 빈 DB 에서 시작한다 (ADR 0028)
     baseline-on-migrate: false
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
 
   jpa:
     open-in-view: false
@@ -37,6 +47,11 @@ management:
         http.server.requests: 100ms, 300ms, 500ms, 1s, 2s, 5s
 
 app:
+  datasource:
+    # DB 커넥션을 대기 중이거나 점유 중인 요청 수의 합에 대한 상한이다. 넘으면 기다리지 않고 바로 실패한다. 0 이면 제한하지 않는다.
+    # 점유는 최대 커넥션 풀 크기만큼이므로, 대기할 수 있는 요청은 상한에서 풀 크기를 뺀 수다.
+    # DB 가 멈춰도 톰캣 스레드 200개 중 나머지를 DB 를 쓰지 않는 API 몫으로 남긴다 (#472)
+    max-concurrent-connection-requests: ${DB_MAX_CONCURRENT_CONNECTION_REQUESTS:50}
   public-base-url: ${DEVICA_PUBLIC_BASE_URL:https://devica.co.kr}
   product-image-base-url: ${PRODUCT_IMAGE_BASE_URL}
 
