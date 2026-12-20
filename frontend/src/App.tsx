@@ -60,6 +60,7 @@ import {
 import { SelectionView } from './SelectionView';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
+import { SiteNotice } from './SiteNotice';
 
 // 화면은 두 흐름으로 나뉜다.
 // - 추천 흐름: 첫 화면(서비스 소개) → 제품 선택 → 사용 목적 → 기본 권장 사양 → 질문 → 결과 → 맞춤 목록
@@ -134,6 +135,7 @@ export function App() {
 
   return (
     <>
+      <SiteNotice />
       <SiteHeader
         onGuide={openFaq}
         onProductList={openSearch}
