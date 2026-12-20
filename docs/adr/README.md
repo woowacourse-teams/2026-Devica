@@ -66,6 +66,7 @@
 | [0059](0059-HTTPS-Nginx-처리.md) | HTTPS를 EC2 안의 Nginx에서 처리하고 인증서는 Certbot(DNS-01)으로 갱신한다 | Accepted |
 | [0060](0060-서버-서브넷-배치.md) | 서버를 public subnet에 두고 보안 그룹으로 80·443만 연다 | Accepted |
 | [0061](0061-DB-서버-내부-MySQL.md) | DB를 서버 안의 MySQL 컨테이너로 운영하고 S3에 백업한다 | Accepted |
+| [0062](0062-점검-공지-배너.md) | 점검 공지 배너는 S3 설정 파일을 읽어 띄운다 | Accepted |
 
 ## 작성 방법
 
