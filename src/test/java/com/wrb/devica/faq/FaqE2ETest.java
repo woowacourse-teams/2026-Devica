@@ -6,7 +6,7 @@ import static org.hamcrest.Matchers.is;
 
 import com.wrb.devica.common.E2ETest;
 import com.wrb.devica.faq.domain.Faq;
-import com.wrb.devica.faq.repository.FaqRepository;
+import com.wrb.devica.faq.domain.FaqRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

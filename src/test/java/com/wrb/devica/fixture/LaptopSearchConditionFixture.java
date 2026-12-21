@@ -1,10 +1,10 @@
 package com.wrb.devica.fixture;
 
+import com.wrb.devica.product.application.dto.LaptopSearchCondition;
 import com.wrb.devica.product.domain.ColorGamut;
 import com.wrb.devica.product.domain.CpuTier;
 import com.wrb.devica.product.domain.GpuTier;
 import com.wrb.devica.product.domain.Os;
-import com.wrb.devica.product.dto.LaptopSearchCondition;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.NoArgsConstructor;

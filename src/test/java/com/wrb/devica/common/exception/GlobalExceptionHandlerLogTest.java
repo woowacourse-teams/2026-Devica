@@ -7,12 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.wrb.devica.common.ConnectionRequestLimitExceededException;
-import com.wrb.devica.faq.controller.FaqController;
-import com.wrb.devica.faq.service.FaqService;
-import com.wrb.devica.product.controller.ProductController;
-import com.wrb.devica.product.service.ProductImageUrlResolver;
-import com.wrb.devica.product.service.ProductOfferService;
-import com.wrb.devica.product.service.ProductService;
+import com.wrb.devica.faq.application.FaqService;
+import com.wrb.devica.faq.presentation.FaqController;
+import com.wrb.devica.product.application.ProductImageUrlResolver;
+import com.wrb.devica.product.application.ProductOfferService;
+import com.wrb.devica.product.application.ProductService;
+import com.wrb.devica.product.presentation.ProductController;
 import org.hibernate.exception.JDBCConnectionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

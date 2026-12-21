@@ -1,2 +1,2 @@
 org.springframework.context.ApplicationContextInitializer=\
-com.wrb.devica.product.infra.coupang.CoupangPriceRefreshOnceGuard
+com.wrb.devica.product.infrastructure.coupang.CoupangPriceRefreshOnceGuard

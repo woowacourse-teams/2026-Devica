@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.wrb.devica.product.infra.coupang.CoupangProductUrl;
+import com.wrb.devica.product.infrastructure.coupang.CoupangProductUrl;
 import java.util.List;
 import java.util.Map;
 import org.assertj.core.groups.Tuple;

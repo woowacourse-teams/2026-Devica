@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import com.wrb.devica.common.exception.BusinessException;
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
-import com.wrb.devica.recommendation.config.RecommendationConfig;
+import com.wrb.devica.recommendation.infrastructure.RecommendationConfig;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
