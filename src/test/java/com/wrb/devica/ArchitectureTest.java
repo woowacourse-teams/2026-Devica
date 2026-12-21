@@ -3,6 +3,7 @@ package com.wrb.devica;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
@@ -16,9 +17,10 @@ import com.wrb.devica.common.exception.BusinessException;
 import com.wrb.devica.common.exception.ErrorCode;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class ArchitectureTest {
 
@@ -51,24 +53,35 @@ class ArchitectureTest {
             .whereLayer("infrastructure").mayNotBeAccessedByAnyLayer()
             .whereLayer("application").mayOnlyBeAccessedByLayers("presentation", "infrastructure")
             .whereLayer("domain").mayOnlyBeAccessedByLayers("presentation", "application", "infrastructure")
+            .ensureAllClassesAreContainedInArchitectureIgnoring(BASE, BASE + ".common..")
+            .check(CLASSES);
+    }
+
+    @Test
+    void 최상위_패키지는_common_과_허용_관계를_정한_도메인_모듈뿐이다() {
+        String[] packages = Stream.concat(Stream.of(BASE, BASE + ".common.."),
+                ALLOWED_MODULES.keySet().stream().map(module -> BASE + "." + module + ".."))
+            .toArray(String[]::new);
+
+        classes().should().resideInAnyPackage(packages)
             .check(CLASSES);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"category", "purpose", "product", "board", "faq", "recommendation"})
+    @MethodSource("modules")
     void 도메인_모듈은_허용한_모듈만_참조한다(String module) {
         String[] forbidden = ALLOWED_MODULES.keySet().stream()
             .filter(other -> !other.equals(module) && !ALLOWED_MODULES.get(module).contains(other))
             .map(other -> BASE + "." + other + "..")
             .toArray(String[]::new);
 
-        if (forbidden.length == 0) {
-            return;
-        }
-
         noClasses().that().resideInAPackage(BASE + "." + module + "..")
             .should().dependOnClassesThat().resideInAnyPackage(forbidden)
             .check(CLASSES);
+    }
+
+    static Stream<String> modules() {
+        return ALLOWED_MODULES.keySet().stream();
     }
 
     @Test
