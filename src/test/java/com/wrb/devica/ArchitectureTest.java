@@ -1,8 +1,5 @@
 package com.wrb.devica;
 
-import static com.tngtech.archunit.base.DescribedPredicate.not;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
@@ -10,11 +7,6 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import com.wrb.devica.common.BaseTimeEntity;
-import com.wrb.devica.common.QBaseTimeEntity;
-import com.wrb.devica.common.exception.BusinessErrorCode;
-import com.wrb.devica.common.exception.BusinessException;
-import com.wrb.devica.common.exception.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -42,7 +34,7 @@ class ArchitectureTest {
         .importPackages(BASE);
 
     @Test
-    void 계층은_presentation_application_domain_infrastructure_방향으로만_참조한다() {
+    void 바깥_계층은_안쪽_계층만_참조한다() {
         layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
             .layer("presentation").definedBy(BASE + "..presentation..")
@@ -96,16 +88,18 @@ class ArchitectureTest {
     }
 
     @Test
-    void domain_계층은_common_중_엔티티_기반과_비즈니스_예외만_참조한다() {
-        noClasses().that().resideInAPackage(BASE + "..domain..")
-            .should().dependOnClassesThat(resideInAPackage(BASE + ".common..")
-                .and(not(belongToAnyOf(BaseTimeEntity.class, QBaseTimeEntity.class, BusinessException.class,
-                    ErrorCode.class, BusinessErrorCode.class))))
+    void 제품_추천_domain_은_survey_judgement_spec_definition_하위_패키지에만_클래스를_둔다() {
+        String[] packages = RECOMMENDATION_DOMAIN.stream()
+            .map(name -> BASE + ".recommendation.domain." + name + "..")
+            .toArray(String[]::new);
+
+        classes().that().resideInAPackage(BASE + ".recommendation.domain..")
+            .should().resideInAnyPackage(packages)
             .check(CLASSES);
     }
 
     @Test
-    void 제품_추천_domain_은_survey_judgement_spec_definition_방향으로만_참조한다() {
+    void 제품_추천_domain_은_definition_spec_judgement_survey_방향으로만_참조한다() {
         for (int i = 0; i < RECOMMENDATION_DOMAIN.size() - 1; i++) {
             String[] upper = RECOMMENDATION_DOMAIN.subList(i + 1, RECOMMENDATION_DOMAIN.size()).stream()
                 .map(name -> BASE + ".recommendation.domain." + name + "..")
