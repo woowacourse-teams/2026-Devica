@@ -38,7 +38,7 @@ public class BoardPostService {
         UsagePurpose usagePurpose = findUsagePurpose(categoryCode, purposeCode);
         return boardPostRepository.findSummariesByUsagePurposeId(
             usagePurpose.getId(), PageRequest.of(pageCondition.page(), pageCondition.size())
-        );
+        ).map(BoardPostSummaryResponse::from);
     }
 
     public BoardPostDetailResponse findPost(Long id) {

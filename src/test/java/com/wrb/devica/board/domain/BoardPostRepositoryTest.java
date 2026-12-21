@@ -3,7 +3,6 @@ package com.wrb.devica.board.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.wrb.devica.board.application.dto.BoardPostSummaryResponse;
 import com.wrb.devica.common.FlywayTestConfiguration;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
@@ -48,12 +47,12 @@ class BoardPostRepositoryTest {
         insertPost(otherPurposeId, "다른 목적의 글", createdAt.plusHours(1));
 
         // when
-        Slice<BoardPostSummaryResponse> found = boardPostRepository.findSummariesByUsagePurposeId(
+        Slice<BoardPostSummary> found = boardPostRepository.findSummariesByUsagePurposeId(
             purposeId, PageRequest.of(0, 20)
         );
 
         // then
-        assertThat(found.getContent()).extracting(BoardPostSummaryResponse::title)
+        assertThat(found.getContent()).extracting(BoardPostSummary::title)
             .containsExactly("선택한 목적의 글");
         assertThat(found.hasNext()).isFalse();
     }
@@ -68,18 +67,18 @@ class BoardPostRepositoryTest {
         insertPost(purposeId, "같은 시각 큰 ID", createdAt);
 
         // when
-        Slice<BoardPostSummaryResponse> first = boardPostRepository.findSummariesByUsagePurposeId(
+        Slice<BoardPostSummary> first = boardPostRepository.findSummariesByUsagePurposeId(
             purposeId, PageRequest.of(0, 2)
         );
-        Slice<BoardPostSummaryResponse> second = boardPostRepository.findSummariesByUsagePurposeId(
+        Slice<BoardPostSummary> second = boardPostRepository.findSummariesByUsagePurposeId(
             purposeId, PageRequest.of(1, 2)
         );
 
         // then
-        assertThat(first.getContent()).extracting(BoardPostSummaryResponse::title)
+        assertThat(first.getContent()).extracting(BoardPostSummary::title)
             .containsExactly("최신 시각", "같은 시각 큰 ID");
         assertThat(first.hasNext()).isTrue();
-        assertThat(second.getContent()).extracting(BoardPostSummaryResponse::title)
+        assertThat(second.getContent()).extracting(BoardPostSummary::title)
             .containsExactly("같은 시각 작은 ID");
         assertThat(second.hasNext()).isFalse();
     }
@@ -96,12 +95,12 @@ class BoardPostRepositoryTest {
         insertComment(postId);
 
         // when
-        Slice<BoardPostSummaryResponse> found = boardPostRepository.findSummariesByUsagePurposeId(
+        Slice<BoardPostSummary> found = boardPostRepository.findSummariesByUsagePurposeId(
             purposeId, PageRequest.of(0, 20)
         );
 
         // then
-        assertThat(found.getContent()).extracting(BoardPostSummaryResponse::title, BoardPostSummaryResponse::commentCount)
+        assertThat(found.getContent()).extracting(BoardPostSummary::title, BoardPostSummary::commentCount)
             .containsExactly(tuple("댓글 두 개", 2L), tuple("댓글 없는 글", 0L));
     }
 

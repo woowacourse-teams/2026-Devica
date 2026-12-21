@@ -1,6 +1,5 @@
 package com.wrb.devica.board.domain;
 
-import com.wrb.devica.board.application.dto.BoardPostSummaryResponse;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -11,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 public interface BoardPostRepository extends JpaRepository<BoardPost, Long> {
 
     @Query("""
-        SELECT new com.wrb.devica.board.application.dto.BoardPostSummaryResponse(
+        SELECT new com.wrb.devica.board.domain.BoardPostSummary(
             p.id, p.title, p.createdAt,
             (SELECT COUNT(c) FROM BoardComment c WHERE c.boardPost = p)
         )
@@ -19,7 +18,7 @@ public interface BoardPostRepository extends JpaRepository<BoardPost, Long> {
         WHERE p.usagePurpose.id = :usagePurposeId
         ORDER BY p.createdAt DESC, p.id DESC
         """)
-    Slice<BoardPostSummaryResponse> findSummariesByUsagePurposeId(Long usagePurposeId, Pageable pageable);
+    Slice<BoardPostSummary> findSummariesByUsagePurposeId(Long usagePurposeId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"usagePurpose", "usagePurpose.productCategory"})
     Optional<BoardPost> findWithUsagePurposeById(Long id);

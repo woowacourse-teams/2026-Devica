@@ -35,6 +35,8 @@ public class BoardCommentService {
             throw new BusinessException(BusinessErrorCode.BOARD_POST_NOT_FOUND);
         }
 
-        return boardCommentRepository.findByBoardPost_IdOrderByIdAsc(postId);
+        return boardCommentRepository.findByBoardPost_IdOrderByIdAsc(postId).stream()
+            .map(BoardCommentResponse::from)
+            .toList();
     }
 }
