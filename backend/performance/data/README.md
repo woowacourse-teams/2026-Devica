@@ -24,7 +24,7 @@ SET @perf_batch_size = 1000;
 대상 DB에 연결한 전용 세션에서 **파일 전체**를 실행한다. `DELIMITER`와 저장 프로시저를 지원하는 SQL 클라이언트를 사용한다. `mysql` CLI에서는 다음과 같이 실행한다. 비밀번호는 프롬프트에서 입력한다.
 
 ```bash
-mysql -h DB_HOST -P DB_PORT -u DB_USER -p devica < performance/data/seed-products.sql
+mysql -h DB_HOST -P DB_PORT -u DB_USER -p devica < backend/performance/data/seed-products.sql
 ```
 
 개발 서버의 MySQL은 외부 포트를 열지 않으므로 위 명령은 DB 연결 경로가 확보된 환경에서 사용한다. 서버 컨테이너에서 실행할 때도 동일한 SQL 파일을 표준 입력으로 전달하면 된다.
@@ -108,7 +108,7 @@ SET @perf_content_chars = 500;
 - `perf_content_chars`: 본문 길이, 1~10,000자. 기본 영문 본문 500자는 500바이트이므로 100만 건의 본문만 약 500MB다. 실제 DB 용량에는 다른 컬럼과 인덱스, 로그 등이 추가된다.
 
 ```bash
-mysql -h DB_HOST -P DB_PORT -u DB_USER -p devica < performance/data/seed-board-posts.sql
+mysql -h DB_HOST -P DB_PORT -u DB_USER -p devica < backend/performance/data/seed-board-posts.sql
 ```
 
 재귀 CTE가 최대 1,000개의 번호를 만들고, SQL 반복문이 번호를 재사용해 배치별로 적재한다. 게시글 제목은 `PERF-POST-BASELINE-1-0000001`처럼 실행 ID와 7자리 순번을 포함한다. 실제 게시글 ID는 DB가 부여한다. 작성·수정 시각은 실행 시작 시각을 마지막 글의 시각으로 두고 1초 간격으로 생성해, 목록 정렬에 쓰이는 작성 시각이 모두 같아지지 않게 한다.

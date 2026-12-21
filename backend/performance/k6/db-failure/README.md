@@ -25,7 +25,7 @@ API마다 아래 표의 분당 요청 수대로 요청을 보낸다. 앞 요청�
 ## 실행
 
 ```bash
-cd performance/k6/db-failure
+cd backend/performance/k6/db-failure
 K6_CSV_TIME_FORMAT=unix_milli BASE_URL=http://api.dev.devica.co.kr LOAD_SCALE=1 DURATION=15m \
   k6 run --out csv=../../results/db-failure-x1-$(date +%Y%m%d-%H%M).csv load.js
 ```

@@ -1,6 +1,6 @@
 # 성능 테스트
 
-성능 테스트를 실행하고 결과를 기록하는 방법을 안내한다. 기준을 왜 그렇게 정했는지는 ADR([도구](../docs/adr/0039-성능-테스트-도구.md), [판정 기준](../docs/adr/0040-성능-테스트-판정-기준.md), [측정 범위](../docs/adr/0041-성능-테스트-측정-범위.md), [예상 트래픽](../docs/adr/0042-성능-테스트-예상-트래픽.md), [용량 판정](../docs/adr/0053-성능-테스트-용량-판정.md))에, 새 테스트를 작성하는 방법은 [k6/README.md](k6/README.md)에 있다.
+성능 테스트를 실행하고 결과를 기록하는 방법을 안내한다. 기준을 왜 그렇게 정했는지는 ADR([도구](../../docs/adr/0039-성능-테스트-도구.md), [판정 기준](../../docs/adr/0040-성능-테스트-판정-기준.md), [측정 범위](../../docs/adr/0041-성능-테스트-측정-범위.md), [예상 트래픽](../../docs/adr/0042-성능-테스트-예상-트래픽.md), [용량 판정](../../docs/adr/0053-성능-테스트-용량-판정.md))에, 새 테스트를 작성하는 방법은 [k6/README.md](k6/README.md)에 있다.
 
 | 테스트          | 대상 API                                                                          | 테스트 README                                             |
 |--------------|---------------------------------------------------------------------------------|--------------------------------------------------------|
@@ -26,7 +26,7 @@
 | 준비물           | 쓰는 곳               | 확인                                                                  | 안 되면                         |
 |---------------|--------------------|---------------------------------------------------------------------|------------------------------|
 | k6, jq        | 부하 걸기, 결과 값 뽑기     | `k6 version`, `jq --version`이 버전을 출력한다                              | `brew install k6 jq` (macOS) |
-| 개발 서버 SSH     | 서버 커밋 확인, 테스트 데이터 적재·삭제  | 개발 서버에 접속된다. 방법은 [백엔드 배포 가이드](../docs/백엔드_배포_가이드.md)의 "서버 구성"을 확인한다 | 서버를 관리하는 팀원에게 SSH 키와 권한을 받는다 |
+| 개발 서버 SSH     | 서버 커밋 확인, 테스트 데이터 적재·삭제  | 개발 서버에 접속된다. 방법은 [백엔드 배포 가이드](../../docs/백엔드_배포_가이드.md)의 "서버 구성"을 확인한다 | 서버를 관리하는 팀원에게 SSH 키와 권한을 받는다 |
 | Grafana Cloud | 서버 처리 시간, 서버·DB 자원 조회 | 팀 스택에서 Explore가 열린다                                                 | —                            |
 
 ---
@@ -50,7 +50,7 @@ TEST=<테스트 폴더>
 
 | 변수         | 값         | 어디서                                                                  |
 |------------|-----------|----------------------------------------------------------------------|
-| `BASE_URL` | 요청을 보낼 개발 서버 주소 | [백엔드 배포 가이드](../docs/백엔드_배포_가이드.md)의 "서버 구성" |
+| `BASE_URL` | 요청을 보낼 개발 서버 주소 | [백엔드 배포 가이드](../../docs/백엔드_배포_가이드.md)의 "서버 구성" |
 | `TEST`     | 돌릴 테스트    | 각 테스트 README의 "테스트 정보"                                               |
 
 ### 1. 공지
@@ -91,7 +91,7 @@ TEST=<테스트 폴더>
 2. 적재 SQL을 서버로 받고, 그 파일을 넣은 MySQL 컨테이너로 개발 DB에 접속한다. `<DB_HOST>`와 `<MYSQL_USER>`는 서버 `.env`의 값이고, 비밀번호는 `MYSQL_PASSWORD`다.
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/woowacourse-teams/2026-Devica/develop/performance/data/seed-products.sql -o /tmp/seed-products.sql
+   curl -fsSL https://raw.githubusercontent.com/woowacourse-teams/2026-Devica/develop/backend/performance/data/seed-products.sql -o /tmp/seed-products.sql
    sudo docker run --rm -it -v /tmp/seed-products.sql:/seed.sql:ro mysql:8.4 mysql -h <DB_HOST> -u <MYSQL_USER> -p devica
    ```
 
@@ -106,14 +106,14 @@ TEST=<테스트 폴더>
 
 4. 같은 세션에서 테스트 README의 "측정 전 데이터 확인" 절에 있는 쿼리를 모두 실행해 기록 표의 "데이터 확인 결과"에 적는다. 상품 목록은 조건별 노트북 수 쿼리와 "최저가 확인" 쿼리 두 개다. 데이터가 기준과 다르면 개선 전후 비교에 쓸 수 없으므로, 테스트 README의 판단 표를 따른다.
 
-- 서버 접속, `.env`, 개발 DB 접속 방법은 [백엔드 배포 가이드](../docs/백엔드_배포_가이드.md)의 "서버 구성", "설정과 비밀값", "RDS 설정"에 있다.
+- 서버 접속, `.env`, 개발 DB 접속 방법은 [백엔드 배포 가이드](../../docs/백엔드_배포_가이드.md)의 "서버 구성", "설정과 비밀값", "RDS 설정"에 있다.
 
 ### 3. 스모크
 
 적은 부하로 스크립트와 서버가 정상인지 확인하고, 서버를 워밍업한다.
 
 ```bash
-k6 run performance/k6/$TEST/smoke.js
+k6 run backend/performance/k6/$TEST/smoke.js
 ```
 
 출력 끝의 `checks`와 `dropped_iterations`가 ✓면 다음으로 넘어간다. ✗면 부하 테스트로 넘어가지 않는다.
@@ -130,14 +130,14 @@ k6 run performance/k6/$TEST/smoke.js
 ```bash
 T=$(date +%Y%m%d-%H%M)
 k6 run \
-  --summary-export=performance/results/$TEST-load-$T.json \
-  --out json=performance/results/$TEST-load-$T-raw.json \
-  performance/k6/$TEST/load.js
+  --summary-export=backend/performance/results/$TEST-load-$T.json \
+  --out json=backend/performance/results/$TEST-load-$T-raw.json \
+  backend/performance/k6/$TEST/load.js
 ```
 
-- 결과는 회차마다 `performance/results/`에 두 파일로 남는다. `<테스트>-load-<시각>.json`(요약)과 `-raw.json`(요청별 결과)이다.
+- 결과는 회차마다 `backend/performance/results/`에 두 파일로 남는다. `<테스트>-load-<시각>.json`(요약)과 `-raw.json`(요청별 결과)이다.
 - 출력 끝의 `checks`나 `dropped_iterations`가 ✗면 그 회차는 [무효](#측정-무효-조건)다.
-- `performance/results/`는 Git에서 제외된다. 비교에 쓴 결과는 PR에 기록 표로 남긴다.
+- `backend/performance/results/`는 Git에서 제외된다. 비교에 쓴 결과는 PR에 기록 표로 남긴다.
 
 용량 테스트는 3회 대신 배수를 1.5 → 2 → 3 → 4 순서로 올리며 배수마다 1회 잰다.
 
@@ -145,9 +145,9 @@ k6 run \
 X=1.5   # 배수
 T=$(date +%Y%m%d-%H%M)
 k6 run --env LOAD_SCALE=$X \
-  --summary-export=performance/results/$TEST-capacity-x$X-$T.json \
-  --out json=performance/results/$TEST-capacity-x$X-$T-raw.json \
-  performance/k6/$TEST/load.js
+  --summary-export=backend/performance/results/$TEST-capacity-x$X-$T.json \
+  --out json=backend/performance/results/$TEST-capacity-x$X-$T-raw.json \
+  backend/performance/k6/$TEST/load.js
 ```
 
 - 배수 하나가 끝날 때마다 [값 수집하기](#값-수집하기)대로 값을 모아 [용량 판정](#용량-판정)으로 판정한다. 기준을 지켰으면 다음 배수로 넘어간다.
@@ -183,7 +183,7 @@ k6 run --env LOAD_SCALE=$X \
 측정 구간은 **첫 요청 시각 + 1분(워밍업)부터 10분**이다. 첫 요청 시각은 요청별 결과 파일에서 읽는다. `<시각>`은 측정하기 4단계에서 만든 파일 이름의 시각이다.
 
 ```bash
-grep -m1 '"type":"Point"' performance/results/$TEST-load-<시각>-raw.json | jq -r .data.time
+grep -m1 '"type":"Point"' backend/performance/results/$TEST-load-<시각>-raw.json | jq -r .data.time
 ```
 
 예: `2026-10-14T14:33:24.48+09:00`이 나오면 측정 구간은 14:34:24~14:44:24다.
@@ -197,7 +197,7 @@ jq -r --arg s <시나리오 이름> '.metrics as $m |
   "k6 p95 / p99 (ms): \($m["http_req_duration{scenario:\($s)_measure}"]["p(95)"] | round) / \($m["http_req_duration{scenario:\($s)_measure}"]["p(99)"] | round)",
   "오류율: \($m["http_req_failed{scenario:\($s)_measure}"].value * 10000 | round / 100)%",
   "실제 RPS: \($m["http_reqs{scenario:\($s)_measure}"].count / 600 * 100 | round / 100)",
-  "dropped_iterations: \($m.dropped_iterations.count)"' performance/results/$TEST-load-<시각>.json
+  "dropped_iterations: \($m.dropped_iterations.count)"' backend/performance/results/$TEST-load-<시각>.json
 ```
 
 주의할 점:
@@ -250,7 +250,7 @@ quantile_over_time(0.95, {env="dev"} |= "요청 처리 완료" | json | http_rou
 주의할 점:
 
 - **지표는 60초마다 수집된다.** 1분보다 짧게 치솟은 값은 놓칠 수 있다.
-- **RDS 지표는 측정이 끝나고 5분쯤 지난 뒤 조회한다.** CloudWatch에 기록되기까지 몇 분 걸려 측정 구간의 마지막 몇 분이 늦게 채워진다([모니터링 구성](../docs/모니터링_구성.md)).
+- **RDS 지표는 측정이 끝나고 5분쯤 지난 뒤 조회한다.** CloudWatch에 기록되기까지 몇 분 걸려 측정 구간의 마지막 몇 분이 늦게 채워진다([모니터링 구성](../../docs/모니터링_구성.md)).
 - **히스토그램 p95는 실제보다 크게 나올 수 있다.** 구간 안에서 값을 추정하기 때문이다. 그래서 판정은 요청 로그로 한다.
 - **시간 흐름은 `Devica Overview` 대시보드로 본다.** `env`를 `dev`로, 시간 범위를 측정 구간으로 둔다. 요청·CPU·GC 패널은 5분 평균이라 짧은 피크가 낮게 보인다.
 
@@ -321,4 +321,4 @@ API가 성능 목표를 만족하는지 기록 표의 굵은 두 줄로 판정�
 | 배수별 판정 | 성능 기준과 같은 값을 1회로 본다. 서버 처리 시간 p95가 `200ms` 이하이고 오류율이 `1%` 이하면 지킨 것이다                 |
 | 용량     | 기준을 지킨 가장 큰 배수. 피크 RPS(테스트 README의 피크 RPS × 배수)로도 적는다. 예: "2배 이상 3배 미만(피크 약 39 RPS)" |
 
-판정 방법의 근거는 [ADR 0053](../docs/adr/0053-성능-테스트-용량-판정.md)에 있다.
+판정 방법의 근거는 [ADR 0053](../../docs/adr/0053-성능-테스트-용량-판정.md)에 있다.

@@ -10,9 +10,9 @@
 
 현재 코드에서는 서버가 페이지를 나누어 반환한다.
 
-- [frontend/src/board.ts](../../../frontend/src/board.ts)의 `fetchBoardPosts`가 `page`와 `size=20`을 보낸다.
-- [BoardListView.tsx](../../../frontend/src/BoardListView.tsx)는 페이지가 바뀔 때 다시 요청한다. [useBoardRequest.ts](../../../frontend/src/useBoardRequest.ts)는 목록 화면에 다시 방문해도 요청한다.
-- [BoardPostService.java](../../../backend/src/main/java/com/wrb/devica/board/service/BoardPostService.java)는 `PageRequest.of(page, size)`로 조회 범위를 전달하고 `Slice`를 반환한다.
+- [frontend/src/board.ts](../../../../frontend/src/board.ts)의 `fetchBoardPosts`가 `page`와 `size=20`을 보낸다.
+- [BoardListView.tsx](../../../../frontend/src/BoardListView.tsx)는 페이지가 바뀔 때 다시 요청한다. [useBoardRequest.ts](../../../../frontend/src/useBoardRequest.ts)는 목록 화면에 다시 방문해도 요청한다.
+- [BoardPostService.java](../../../src/main/java/com/wrb/devica/board/service/BoardPostService.java)는 `PageRequest.of(page, size)`로 조회 범위를 전달하고 `Slice`를 반환한다.
 
 따라서 `page=0&size=20`은 최신 20건, `page=1&size=20`은 다음 20건을 받는 요청이다. 프론트는 서버가 내려준 `content`를 표시한다. 페이지 번호는 0부터 시작하며 화면에는 1페이지부터 표시된다.
 
@@ -97,27 +97,27 @@ WHERE p.usage_purpose_id = @board_purpose_id;
 ```bash
 # 스모크: 기본 목록 요청 비율로 4초마다 1건, 1분
 k6 run -e BASE_URL=http://api.dev.devica.co.kr \
-  performance/k6/board-list/smoke.js
+  backend/performance/k6/board-list/smoke.js
 
 # 기본 목록 조회: 총 2 RPS, 워밍업 1분 → 측정 10분
 k6 run -e BASE_URL=http://api.dev.devica.co.kr \
-  --summary-export=performance/results/board-list-browse-before-1.json \
-  performance/k6/board-list/load.js
+  --summary-export=backend/performance/results/board-list-browse-before-1.json \
+  backend/performance/k6/board-list/load.js
 
 # 추가 진단: 첫 페이지 고정
 k6 run -e BASE_URL=http://api.dev.devica.co.kr -e POST_PAGE=0 \
-  --summary-export=performance/results/board-list-first-before-1.json \
-  performance/k6/board-list/load.js
+  --summary-export=backend/performance/results/board-list-first-before-1.json \
+  backend/performance/k6/board-list/load.js
 
 # 추가 진단: 깊은 페이지 고정. 앞 테스트의 서버 작업이 정리된 뒤 실행
 k6 run -e BASE_URL=http://api.dev.devica.co.kr -e POST_PAGE=1000 \
-  --summary-export=performance/results/board-list-deep-before-1.json \
-  performance/k6/board-list/load.js
+  --summary-export=backend/performance/results/board-list-deep-before-1.json \
+  backend/performance/k6/board-list/load.js
 ```
 
 스모크는 공통 유효성 기준만 적용한다. 종료 코드가 0이어도 5xx·타임아웃이 있으면 정상 응답을 확인한 것은 아니다. 오류와 `board_requests_succeeded`도 확인한다. 유효한 요청에서 발생하는 5xx·타임아웃은 부하 테스트에서 개선 전 SLO 실패로 기록할 수 있다.
 
-요약 파일 하나와 k6 종료 화면·Grafana 캡처를 수동으로 기록하면 된다. 파일명에서 `before`/`after`, 회차 `1`/`2`/`3`을 바꿔 보관한다. 원시 지표가 필요할 때만 `--out json=performance/results/board-list-browse-before-1-raw.json`을 추가한다.
+요약 파일 하나와 k6 종료 화면·Grafana 캡처를 수동으로 기록하면 된다. 파일명에서 `before`/`after`, 회차 `1`/`2`/`3`을 바꿔 보관한다. 원시 지표가 필요할 때만 `--out json=backend/performance/results/board-list-browse-before-1-raw.json`을 추가한다.
 
 ## 판정과 기록
 

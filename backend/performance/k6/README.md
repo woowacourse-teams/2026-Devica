@@ -7,7 +7,7 @@ API마다 담당자가 각자 테스트를 작성한다. 결과를 서로 비교
 ## 구조
 
 ```
-performance/
+backend/performance/
 ├── README.md           # 돌리고 기록하는 방법
 ├── data/               # 테스트 데이터 적재 SQL
 ├── results/            # k6 결과(Git 제외)
