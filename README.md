@@ -121,7 +121,7 @@ Devica는 사용 목적과 작업 환경에 맞는 **노트북 권장 사양을 
 | Docker Desktop (Compose V2) | 최신              | `docker compose version` |
 | Node.js                     | 22.12 이상        | `node --version`         |
 
-Gradle은 따로 설치하지 않습니다. 저장소의 Gradle Wrapper(`./gradlew`)가 9.5.1을 받아 씁니다.
+Gradle은 따로 설치하지 않습니다. `backend` 폴더의 Gradle Wrapper(`./gradlew`)가 9.5.1을 받아 씁니다.
 
 ### 1. 저장소 클론
 
@@ -134,6 +134,12 @@ cd 2026-Devica
 ```
 
 ### 2. DB 컨테이너 실행
+
+백엔드 명령은 `backend` 폴더에서 실행합니다.
+
+```bash
+cd backend
+```
 
 ```bash
 docker compose up -d
@@ -152,12 +158,14 @@ docker compose up -d
 
 Windows에서는 `.\gradlew.bat bootRun`을 씁니다. IntelliJ에서 `DevicaApplication`을 실행해도 됩니다.
 
-- 프로파일을 지정하지 않으면 `local` 프로파일로 실행되고, `src/main/resources/application-local.yml`의 DB 설정을 씁니다.
+- 프로파일을 지정하지 않으면 `local` 프로파일로 실행되고, `backend/src/main/resources/application-local.yml`의 DB 설정을 씁니다.
 - 처음 실행하면 Flyway가 스키마와 기본 데이터(설문 질문, 예시 제품 등)를 넣습니다.
 - 로그에 `Started DevicaApplication`이 보이면 준비된 것입니다. http://localhost:8080/actuator/health 가 `"status":"UP"`을 돌려줍니다.
 - DB가 3306이 아닌 포트에 있으면 `DB_PORT` 환경 변수로 바꿉니다. 예: `DB_PORT=3308 ./gradlew bootRun`
 
 ### 4. 프론트엔드 실행
+
+저장소 루트에서 시작합니다.
 
 ```bash
 cd frontend
@@ -180,7 +188,7 @@ http://localhost:5173 에서 화면이 뜹니다. 개발 서버가 `/api`, `/act
 
 ### 백엔드
 
-테스트는 3307 포트의 테스트용 MySQL을 씁니다. 먼저 `docker compose up -d`로 컨테이너를 띄워 둡니다.
+`backend` 폴더에서 실행합니다. 테스트는 3307 포트의 테스트용 MySQL을 씁니다. 먼저 `docker compose up -d`로 컨테이너를 띄워 둡니다.
 
 ```bash
 ./gradlew test

@@ -1,4 +1,4 @@
-# 서버 배포용. 개발 서버와 운영 서버가 이 파일 하나를 함께 쓴다. 로컬 개발은 docker-compose.yml 을 쓴다.
+# 서버 배포용. 개발 서버와 운영 서버가 이 파일 하나를 함께 쓴다. 로컬 개발은 backend/docker-compose.yml 을 쓴다.
 #   IMAGE_TAG=<커밋 SHA> docker compose -f docker-compose.server.yml up -d
 services:
   app:
