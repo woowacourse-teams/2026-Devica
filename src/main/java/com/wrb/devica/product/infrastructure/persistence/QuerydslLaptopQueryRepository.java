@@ -1,4 +1,4 @@
-package com.wrb.devica.product.domain;
+package com.wrb.devica.product.infrastructure.persistence;
 
 import static com.wrb.devica.product.domain.QCpu.cpu;
 import static com.wrb.devica.product.domain.QGpu.gpu;
@@ -10,23 +10,31 @@ import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import com.wrb.devica.product.application.LaptopQueryRepository;
 import com.wrb.devica.product.application.dto.LaptopSearchCondition;
 import com.wrb.devica.product.application.dto.ProductSummaryRow;
 import com.wrb.devica.product.application.dto.QProductSummaryRow;
 import com.wrb.devica.product.application.dto.SortType;
+import com.wrb.devica.product.domain.ColorGamut;
+import com.wrb.devica.product.domain.CpuTier;
+import com.wrb.devica.product.domain.GpuTier;
+import com.wrb.devica.product.domain.OfferStatus;
+import com.wrb.devica.product.domain.Os;
 import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
+import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
-public class LaptopRepositoryCustomImpl implements LaptopRepositoryCustom {
+@Repository
+public class QuerydslLaptopQueryRepository implements LaptopQueryRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    public LaptopRepositoryCustomImpl(EntityManager entityManager) {
+    public QuerydslLaptopQueryRepository(EntityManager entityManager) {
         this.queryFactory = new JPAQueryFactory(entityManager);
     }
 

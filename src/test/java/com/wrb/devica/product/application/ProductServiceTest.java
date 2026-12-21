@@ -21,6 +21,7 @@ import com.wrb.devica.product.domain.Gpu;
 import com.wrb.devica.product.domain.GpuRepository;
 import com.wrb.devica.product.domain.Laptop;
 import com.wrb.devica.product.domain.LaptopRepository;
+import com.wrb.devica.product.infrastructure.persistence.QuerydslLaptopQueryRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.Hibernate;
@@ -30,7 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 @JpaSliceTest
-@Import({ProductService.class, ProductImageUrlResolver.class})
+@Import({ProductService.class, ProductImageUrlResolver.class, QuerydslLaptopQueryRepository.class})
 class ProductServiceTest {
 
     @Autowired

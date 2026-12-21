@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductService {
 
     private final LaptopRepository laptopRepository;
+    private final LaptopQueryRepository laptopQueryRepository;
     private final ProductImageUrlResolver imageUrlResolver;
 
     @Cacheable(cacheNames = CacheConfig.PRODUCT_LIST, condition = "#condition.keyword() == null", sync = true)
@@ -33,7 +34,7 @@ public class ProductService {
                                                                 PageCondition pageCondition) {
         validateCategoryExists(categoryCode);
 
-        Slice<ProductSummaryRow> rows = laptopRepository.findSummariesWithMinPrice(
+        Slice<ProductSummaryRow> rows = laptopQueryRepository.findSummariesWithMinPrice(
             condition,
             pageCondition.sort(),
             PageRequest.of(pageCondition.page(), pageCondition.size())
@@ -48,12 +49,12 @@ public class ProductService {
 
     public Long findMinPrice(String categoryCode, LaptopSearchCondition condition) {
         validateCategoryExists(categoryCode);
-        return laptopRepository.findMinPrice(condition);
+        return laptopQueryRepository.findMinPrice(condition);
     }
 
     public List<String> findBrandsByCategory(String categoryCode, Os os) {
         validateCategoryExists(categoryCode);
-        return laptopRepository.findBrands(os);
+        return laptopQueryRepository.findBrands(os);
     }
 
     public Product findProductById(Long productId) {

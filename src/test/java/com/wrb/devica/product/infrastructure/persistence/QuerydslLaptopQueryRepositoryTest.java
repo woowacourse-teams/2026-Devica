@@ -1,4 +1,4 @@
-package com.wrb.devica.product.domain;
+package com.wrb.devica.product.infrastructure.persistence;
 
 import static com.wrb.devica.fixture.CpuFixture.cpu;
 import static com.wrb.devica.fixture.GpuFixture.gpu;
@@ -15,10 +15,23 @@ import com.wrb.devica.category.domain.ProductCategoryRepository;
 import com.wrb.devica.common.JpaSliceTest;
 import com.wrb.devica.common.MinPriceRefresher;
 import com.wrb.devica.fixture.LaptopFixture.LaptopBuilder;
+import com.wrb.devica.product.application.LaptopQueryRepository;
 import com.wrb.devica.product.application.dto.LaptopSearchCondition;
-import com.wrb.devica.product.application.dto.ProductSummaryRow;
 import com.wrb.devica.product.application.dto.ProductSummaryRow.MatchBasis;
+import com.wrb.devica.product.application.dto.ProductSummaryRow;
 import com.wrb.devica.product.application.dto.SortType;
+import com.wrb.devica.product.domain.ColorGamut;
+import com.wrb.devica.product.domain.Cpu;
+import com.wrb.devica.product.domain.CpuRepository;
+import com.wrb.devica.product.domain.CpuTier;
+import com.wrb.devica.product.domain.Gpu;
+import com.wrb.devica.product.domain.GpuRepository;
+import com.wrb.devica.product.domain.GpuTier;
+import com.wrb.devica.product.domain.Laptop;
+import com.wrb.devica.product.domain.LaptopRepository;
+import com.wrb.devica.product.domain.OfferStatus;
+import com.wrb.devica.product.domain.Os;
+import com.wrb.devica.product.domain.ProductOfferRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
@@ -33,8 +46,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 
 @JpaSliceTest
-@Import(MinPriceRefresher.class)
-class LaptopRepositoryCustomTest {
+@Import({MinPriceRefresher.class, QuerydslLaptopQueryRepository.class})
+class QuerydslLaptopQueryRepositoryTest {
 
     private static final long DEFAULT_PRICE = 1_000_000L;
 
@@ -63,6 +76,9 @@ class LaptopRepositoryCustomTest {
     private Gpu gpu;
     @Autowired
     private LaptopRepository laptopRepository;
+
+    @Autowired
+    private LaptopQueryRepository laptopQueryRepository;
 
     @BeforeEach
     void setUpCategory() {
@@ -334,13 +350,13 @@ class LaptopRepositoryCustomTest {
         entityManager.clear();
 
         // when
-        var found = laptopRepository.findSummariesWithMinPrice(condition().build(), sort, PageRequest.of(0, 10));
+        var found = laptopQueryRepository.findSummariesWithMinPrice(condition().build(), sort, PageRequest.of(0, 10));
 
         // then
         assertThat(found.getContent())
             .extracting(ProductSummaryRow::name, ProductSummaryRow::minPrice)
             .containsExactlyInAnyOrder(tuple("일시품절", 1_200_000L), tuple("오퍼없음", null));
-        assertThat(laptopRepository.findBrands(null)).containsExactly("오퍼없는브랜드", "일시품절브랜드");
+        assertThat(laptopQueryRepository.findBrands(null)).containsExactly("오퍼없는브랜드", "일시품절브랜드");
     }
 
     @Test
@@ -544,7 +560,7 @@ class LaptopRepositoryCustomTest {
         laptopOf(laptop().brand("LG"));
 
         // when
-        List<String> brands = laptopRepository.findBrands(null);
+        List<String> brands = laptopQueryRepository.findBrands(null);
 
         // then
         assertThat(brands).containsExactly("LG", "Samsung");
@@ -557,7 +573,7 @@ class LaptopRepositoryCustomTest {
         laptopOf(laptop().brand("Acer"));
 
         // when
-        List<String> brands = laptopRepository.findBrands(null);
+        List<String> brands = laptopQueryRepository.findBrands(null);
 
         // then
         // 대소문자를 가리면 "ASUS" 가 "Acer" 보다 앞선다
@@ -571,7 +587,7 @@ class LaptopRepositoryCustomTest {
         laptopOf(laptop().brand("LG").os(Os.WINDOWS));
 
         // when
-        List<String> brands = laptopRepository.findBrands(Os.MAC);
+        List<String> brands = laptopQueryRepository.findBrands(Os.MAC);
 
         // then
         assertThat(brands).containsExactly("Apple");
@@ -631,13 +647,13 @@ class LaptopRepositoryCustomTest {
     private Long findMinPrice(LaptopSearchCondition condition) {
         entityManager.flush();
         entityManager.clear();
-        return laptopRepository.findMinPrice(condition);
+        return laptopQueryRepository.findMinPrice(condition);
     }
 
     private Slice<ProductSummaryRow> findLaptops(LaptopSearchCondition condition, SortType sort,
                                                       int page, int size) {
         entityManager.flush();
         entityManager.clear();
-        return laptopRepository.findSummariesWithMinPrice(condition, sort, PageRequest.of(page, size));
+        return laptopQueryRepository.findSummariesWithMinPrice(condition, sort, PageRequest.of(page, size));
     }
 }
