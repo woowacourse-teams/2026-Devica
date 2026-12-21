@@ -12,7 +12,7 @@
 
 - [frontend/src/board.ts](../../../frontend/src/board.ts)의 `fetchBoardPosts`가 `page`와 `size=20`을 보낸다.
 - [BoardListView.tsx](../../../frontend/src/BoardListView.tsx)는 페이지가 바뀔 때 다시 요청한다. [useBoardRequest.ts](../../../frontend/src/useBoardRequest.ts)는 목록 화면에 다시 방문해도 요청한다.
-- [BoardPostService.java](../../../src/main/java/com/wrb/devica/board/service/BoardPostService.java)는 `PageRequest.of(page, size)`로 조회 범위를 전달하고 `Slice`를 반환한다.
+- [BoardPostService.java](../../../src/main/java/com/wrb/devica/board/application/BoardPostService.java)는 `PageRequest.of(page, size)`로 조회 범위를 전달하고 `Slice`를 반환한다.
 
 따라서 `page=0&size=20`은 최신 20건, `page=1&size=20`은 다음 20건을 받는 요청이다. 프론트는 서버가 내려준 `content`를 표시한다. 페이지 번호는 0부터 시작하며 화면에는 1페이지부터 표시된다.
 
