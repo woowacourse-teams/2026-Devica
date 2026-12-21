@@ -2,7 +2,7 @@ package com.wrb.devica.recommendation.application.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wrb.devica.recommendation.domain.Recommendation;
+import com.wrb.devica.recommendation.domain.spec.Recommendation;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;

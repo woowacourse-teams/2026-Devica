@@ -3,9 +3,9 @@ package com.wrb.devica.recommendation.application.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.wrb.devica.product.application.dto.SpecItemResponse;
 import com.wrb.devica.product.domain.SpecValue;
-import com.wrb.devica.recommendation.domain.Basis;
-import com.wrb.devica.recommendation.domain.Recommendation;
-import com.wrb.devica.recommendation.domain.RecommendedSpec;
+import com.wrb.devica.recommendation.domain.judgement.Basis;
+import com.wrb.devica.recommendation.domain.spec.Recommendation;
+import com.wrb.devica.recommendation.domain.spec.RecommendedSpec;
 import java.util.List;
 
 public record RecommendationResponse(

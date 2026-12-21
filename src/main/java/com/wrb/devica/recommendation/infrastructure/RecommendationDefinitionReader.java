@@ -1,8 +1,8 @@
 package com.wrb.devica.recommendation.infrastructure;
 
-import com.wrb.devica.recommendation.domain.RecommendationDefinition;
-import com.wrb.devica.recommendation.domain.RetiredCodes;
-import com.wrb.devica.recommendation.domain.Survey;
+import com.wrb.devica.recommendation.domain.definition.RecommendationDefinition;
+import com.wrb.devica.recommendation.domain.survey.RetiredCodes;
+import com.wrb.devica.recommendation.domain.survey.Survey;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;

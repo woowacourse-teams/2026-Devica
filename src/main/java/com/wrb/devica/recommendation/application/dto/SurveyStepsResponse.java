@@ -1,10 +1,10 @@
 package com.wrb.devica.recommendation.application.dto;
 
-import com.wrb.devica.recommendation.domain.Condition.Selected;
-import com.wrb.devica.recommendation.domain.Option;
-import com.wrb.devica.recommendation.domain.Question;
-import com.wrb.devica.recommendation.domain.Step;
-import com.wrb.devica.recommendation.domain.Survey;
+import com.wrb.devica.recommendation.domain.survey.Condition.Selected;
+import com.wrb.devica.recommendation.domain.survey.Option;
+import com.wrb.devica.recommendation.domain.survey.Question;
+import com.wrb.devica.recommendation.domain.survey.Step;
+import com.wrb.devica.recommendation.domain.survey.Survey;
 import java.util.List;
 
 public record SurveyStepsResponse(List<StepResponse> steps, String version) {
