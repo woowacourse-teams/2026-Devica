@@ -69,7 +69,7 @@ python3 "$ST/survey.py" next "$ST/tmp/comments.jsonl" "$ST/tmp/instruction.json"
 
 1. **테스트 DB.** 사용자가 레포 루트에서 띄운 것과 같은 compose 프로젝트(`devica`)로 띄운다. 프로젝트 이름을 주지 않으면 복제본 디렉터리 이름이 프로젝트가 되어, 이미 떠 있는 `devica-mysql-test` 와 컨테이너 이름이 충돌해 실패한다.
    ```bash
-   docker compose -p devica -f "$REPO/docker-compose.yml" up -d mysql-test
+   docker compose -p devica -f "$REPO/backend/docker-compose.yml" up -d mysql-test
    ```
    `docker inspect -f '{{.State.Health.Status}}' devica-mysql-test` 가 `healthy` 가 될 때까지 최대 2분 기다린다. 안 되면 기록하고 끝낸다(개선 결과를 남기지 않는다. 지시의 문제가 아니므로 다음 실행이 다시 한다).
 2. **worktree.** 최신 `develop` 에 맞추고, 그 커밋을 기준 커밋 `<BASE>` 로 둔다.
@@ -83,7 +83,7 @@ python3 "$ST/survey.py" next "$ST/tmp/comments.jsonl" "$ST/tmp/instruction.json"
 
 하나라도 어긋나면 PR 을 올리지 않는다.
 
-- 정의서 `<DEF>` = `src/main/resources/recommendation/purposes/<purpose>.yml` 과 스냅숏 `<SNAP>` = `src/test/resources/recommendation/<purpose 를 소문자로, _ 를 - 로 바꾼 것>-snapshot.json`(예: `BACKEND_DEVELOPMENT` 는 `backend-development-snapshot.json`)이 `$WT` 에 있다.
+- 정의서 `<DEF>` = `backend/src/main/resources/recommendation/purposes/<purpose>.yml` 과 스냅숏 `<SNAP>` = `backend/src/test/resources/recommendation/<purpose 를 소문자로, _ 를 - 로 바꾼 것>-snapshot.json`(예: `BACKEND_DEVELOPMENT` 는 `backend-development-snapshot.json`)이 `$WT` 에 있다.
 - `python3 "$ST/snapshot.py" check "$WT/<DEF>" <purpose> "$ST/tmp/instruction.json"` 의 `ok` 가 참이다. 거짓이면 `errors` 를 이어 사유로 쓴다. 이 명령이 보는 것:
   - 고치는 지시는 지시의 `rule` 과 같은 규칙(조건 안의 순서는 무시하고 `os` 까지 같은 것)이 정확히 하나이고, `from` 이 그 규칙의 지금 값과 같다. 결과의 `rule` 이 고칠 규칙이다.
   - `add` 는 같은 규칙이 없고, 새 근거 문장이 같은 항목의 다른 규칙과 겹치지 않는다.
@@ -97,7 +97,7 @@ python3 "$ST/survey.py" next "$ST/tmp/comments.jsonl" "$ST/tmp/instruction.json"
    `cases` 마다 `피드백 #<issue>` 사례를 대표 사용자와 앞선 피드백 사례 뒤에 한 줄 더한다(같은 이슈의 두 번째 사례부터 `피드백 #<issue> (2)`). 같은 이름이 이미 있으면 더하지 않는다. 더한 이름 목록이 나온다.
 2. 지금 정의서로 응답을 채운다.
    ```bash
-   cd "$WT" && UPDATE_SNAPSHOT=true ./gradlew test --rerun --tests '*RecommendationServiceTest.스냅숏을*'
+   cd "$WT/backend" && UPDATE_SNAPSHOT=true ./gradlew test --rerun --tests '*RecommendationServiceTest.스냅숏을*'
    ```
    실패하면(사례의 답이 지금 질문과 맞지 않아 예외 등) PR 을 올리지 않는다.
 3. 더한 사례가 있으면 스냅숏만 커밋한다. 리뷰에서 수정 전후 결과를 나눠 보게 하기 위해서다.
@@ -157,10 +157,10 @@ python3 "$ST/snapshot.py" compare "$ST/tmp/before.json" "$WT/<SNAP>" "$ST/tmp/in
 ### 5-4. 테스트
 
 ```bash
-cd "$WT" && ./gradlew test --rerun --tests 'com.wrb.devica.recommendation.*'
+cd "$WT/backend" && ./gradlew test --rerun --tests 'com.wrb.devica.recommendation.*'
 ```
 
-실패하면 PR 을 올리지 않는다. 사유에 실패한 테스트 이름과 첫 줄 메시지를 적는다(`$WT/build/test-results/test/*.xml`).
+실패하면 PR 을 올리지 않는다. 사유에 실패한 테스트 이름과 첫 줄 메시지를 적는다(`$WT/backend/build/test-results/test/*.xml`).
 
 ## 6. 커밋과 PR
 
@@ -239,7 +239,7 @@ cd "$WT" && ./gradlew test --rerun --tests 'com.wrb.devica.recommendation.*'
 
 ## 설문 개선 지시
 
-[명세](../interface/components/recommendation-improver.md)의 "설문 개선 지시로 고치는 것" 이하를 구현한다. `<DEF>` 와 `<SNAP>` 은 3 과 같고, 지운 코드 목록 `<RETIRED>` 는 `src/main/resources/recommendation/purposes/<purpose>.retired.yml` 이다. 아래 명령이 실패하면(오류로 끝나면) PR 을 올리지 않는다.
+[명세](../interface/components/recommendation-improver.md)의 "설문 개선 지시로 고치는 것" 이하를 구현한다. `<DEF>` 와 `<SNAP>` 은 3 과 같고, 지운 코드 목록 `<RETIRED>` 는 `backend/src/main/resources/recommendation/purposes/<purpose>.retired.yml` 이다. 아래 명령이 실패하면(오류로 끝나면) PR 을 올리지 않는다.
 
 ### S1. 지시 확인
 
@@ -308,7 +308,7 @@ python3 "$ST/survey.py" survey-verify "$ST/tmp/plan.json" "$WT/<DEF>"
 
 1. `plan.json` 의 `gone`(지우거나 바꾼 코드, 답을 버리게 된 질문)이 비어 있지 않으면 무작위 사례를 지금 설문으로 다시 뽑는다. 이름 있는 사례는 그대로 남는다.
    ```bash
-   cd "$WT" && REGENERATE_SNAPSHOT=true ./gradlew test --rerun --tests '*RecommendationServiceTest.스냅숏의_답변_조합을*'
+   cd "$WT/backend" && REGENERATE_SNAPSHOT=true ./gradlew test --rerun --tests '*RecommendationServiceTest.스냅숏의_답변_조합을*'
    ```
    ```
    test: 제품 추천 <purpose> 스냅숏 무작위 사례 다시 뽑기

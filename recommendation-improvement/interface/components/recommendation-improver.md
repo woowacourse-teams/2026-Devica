@@ -82,7 +82,7 @@ PR 은 `develop` 으로 올리고 개선 결과로 PR 번호를 남긴다. PR �
 
 **지운 코드 목록**
 
-[ADR 0052](../../../docs/adr/0052-옛-답-변환-위치.md)의 `src/main/resources/recommendation/purposes/<사용 목적>.retired.yml` 이다. 최상위 `codes:` 목록이고, 없으면 만든다.
+[ADR 0052](../../../docs/adr/0052-옛-답-변환-위치.md)의 `backend/src/main/resources/recommendation/purposes/<사용 목적>.retired.yml` 이다. 최상위 `codes:` 목록이고, 없으면 만든다.
 
 - 지시의 `retire` 줄에 `retiredAt`(커밋한 날의 서울 날짜, `YYYY-MM-DD`)을 붙여 더한다.
 - 기존 줄이 가리키는 코드를 이번에 지우거나 바꾸면 그 줄도 같은 곳을 가리키게 고쳐 쓴다(버리면 `drop`, 옮기면 옮긴 코드). `retiredAt` 은 그대로 둔다.

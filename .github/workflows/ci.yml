@@ -42,7 +42,7 @@ jobs:
           MYSQL_DATABASE: devica_test
           TZ: Asia/Seoul
         ports:
-          # test/application.yml 의 TEST_DB_PORT 값을 컨테이너의 3306 에 매핑한다.
+          # backend/src/test/resources/application.yml 의 TEST_DB_PORT 값을 컨테이너의 3306 에 매핑한다.
           # 그 값을 바꾸면 이 포트도 함께 고쳐야 한다.
           - 3307:3306
         options: >-
@@ -64,6 +64,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: 빌드 및 테스트
+        working-directory: backend
         run: ./gradlew build
 
   # 백엔드 검증과 분리한다. test 는 MySQL 컨테이너 기동을 기다리므로, 같은 잡에 넣으면

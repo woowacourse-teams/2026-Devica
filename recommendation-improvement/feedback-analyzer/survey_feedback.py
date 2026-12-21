@@ -6,7 +6,6 @@ from survey import COMMANDS, json, marker_name, plan, questions_of, retired_hist
 import common as C
 import hashlib
 import re
-import subprocess
 from datetime import date
 
 #   survey_feedback.py survey-state REF ISSUES COMMENTS [PRS]   설문 라벨 이슈마다 칸·산출물·대상과, 그 이슈들에 달린 지시의 상태
@@ -141,8 +140,8 @@ def survey_state(ref, issues_path, comments_path, prs_path=None):
 def version_commit(ref, purpose, version):
     # 설문 버전은 정의서 파일 바이트의 SHA-256 앞 12자다(RecommendationDefinition)
     path = C.DEF_PATH.format(purpose)
-    for sha in C.git('log', '--format=%H', ref, '--', path).stdout.split():
-        blob = subprocess.run(['git', '-C', C.repo(), 'show', f'{sha}:{path}'], capture_output=True).stdout
+    for sha in C.git('log', '--format=%H', ref, '--', *C.paths(path)).stdout.split():
+        blob = C.show(sha, path, text=False).stdout
         if hashlib.sha256(blob).hexdigest()[:12] == version.strip().lower():
             return sha
     return None

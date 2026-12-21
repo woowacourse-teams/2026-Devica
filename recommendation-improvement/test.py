@@ -784,7 +784,7 @@ class ImproverTest(unittest.TestCase):
 
 # ---- 설문 개선 지시 ----
 
-RETIRED_CASES = os.path.join(HERE, '..', 'src', 'test', 'resources', 'recommendation', 'retired-cases.json')
+RETIRED_CASES = os.path.join(HERE, '..', 'backend', 'src', 'test', 'resources', 'recommendation', 'retired-cases.json')
 
 
 class ConvertTest(unittest.TestCase):
@@ -1099,7 +1099,7 @@ class SurveyFlowTest(unittest.TestCase):
         self.wt = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.wt)
         os.makedirs(os.path.dirname(os.path.join(self.wt, common.DEF_PATH.format('P'))))
-        os.makedirs(os.path.join(self.wt, 'src/test/resources/recommendation'))
+        os.makedirs(os.path.join(self.wt, 'backend/src/test/resources/recommendation'))
         self.snap = survey.snapshot_path(self.wt, 'P')
         with open(self.snap, 'w', encoding='utf-8') as f:
             f.write(snapshot([{'name': '대표', 'answers': {'SHORT': ['ONCE'], 'VIDEO': ['YES']}, 'response': body()},
@@ -1297,6 +1297,23 @@ class AnalyzerRuleSideTest(unittest.TestCase):
         commit(repo, {path: json.dumps(base), rpath: json.dumps({'codes': [line('RARE', 'ONCE'), line('X', 'OFTEN'), line('NX', 'OFTEN')]})},
                '2026-10-04T00:00:00Z')
         self.assertEqual(common.merged_options('HEAD', 'P'), {('SHORT', 'RARE'), ('SHORT', 'X'), ('SHORT', 'NX')})
+
+    def test_backend_폴더로_옮기기_전_이력도_읽고_옮긴_커밋은_변경으로_보지_않는다(self):
+        repo = git_repo(self)
+        path = common.DEF_PATH.format('P')
+        old = path.removeprefix(common.BACKEND)
+        base = json.loads(json.dumps(SDEF))
+        first = commit(repo, {old: json.dumps(base)}, '2026-10-01T00:00:00Z')
+        base['rules'].append({'criterion': 'CPU', 'weight': 1, 'when': {'question': 'SHORT', 'anyOf': ['ONCE']}, 'reason': 'c'})
+        changed = commit(repo, {old: json.dumps(base)}, '2026-10-02T00:00:00Z')
+        os.makedirs(os.path.dirname(os.path.join(repo, path)))
+        subprocess.run(['git', '-C', repo, 'mv', old, path], check=True)
+        moved = commit(repo, {}, '2026-10-03T00:00:00Z')
+        self.assertEqual(common.definition(changed, 'P'), base)
+        self.assertEqual(common.definition(moved, 'P'), base)
+        self.assertEqual([sha for sha, *_ in common.definition_commits('HEAD', 'P')], [moved, changed, first])
+        self.assertNotIn(moved, [h['commit'] for h in common.history('HEAD', 'P')])
+        self.assertIn(changed, [h['commit'] for h in common.history('HEAD', 'P')])
 
     def test_그_질문을_조건에_쓰는_규칙(self):
         got = common.uses_question(OLD_LINES, ['OLD', 'VIDEO'], SDEF['rules'])

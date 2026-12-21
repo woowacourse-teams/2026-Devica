@@ -39,8 +39,9 @@ import calendar, http.client, json, os, re, subprocess, sys, urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from time import sleep
 
-DEF_PATH = 'src/main/resources/recommendation/purposes/{}.yml'
-RETIRED_PATH = 'src/main/resources/recommendation/purposes/{}.retired.yml'
+DEF_PATH = 'backend/src/main/resources/recommendation/purposes/{}.yml'
+RETIRED_PATH = 'backend/src/main/resources/recommendation/purposes/{}.retired.yml'
+BACKEND = 'backend/'  # #501 에서 백엔드를 backend/ 로 옮겼다. 그 전 커밋과 릴리스 전 main 에는 저장소 루트의 src/ 에 있다
 KEEP_MONTHS = 6  # 지운 코드 줄의 보관 기간. RetiredCodes.KEEP_MONTHS 와 같다
 SEOUL = timezone(timedelta(hours=9))
 Y2J = ('f=lambda{|o| case o when Hash then o.map{|k,v|[k.to_s,f.(v)]}.to_h when Array then o.map{|v|f.(v)} '
@@ -66,6 +67,20 @@ def git(*args):
     return subprocess.run(['git', '-C', repo(), *args], capture_output=True, text=True)
 
 
+def paths(path):
+    # 지금 경로와 backend/ 로 옮기기 전 경로. git log 에 함께 넘겨 옮기기 전 이력까지 본다
+    return [path, path.removeprefix(BACKEND)]
+
+
+def show(ref, path, text=True):
+    # ref 의 파일. 지금 경로에 없으면 옮기기 전 경로에서 읽는다
+    for p in paths(path):
+        r = subprocess.run(['git', '-C', repo(), 'show', f'{ref}:{p}'], capture_output=True, text=text)
+        if r.returncode == 0:
+            break
+    return r
+
+
 def y2j(text):
     # macOS 기본 python 에는 YAML 파서가 없어 기본 ruby 로 읽는다. 댓글도 읽으므로 객체를 만들지 않는 safe_load 를 쓴다
     out = subprocess.run(['ruby', '-ryaml', '-rjson', '-rtime', '-rdate', '-e', Y2J],
@@ -77,7 +92,7 @@ def definition(ref, purpose):
     if os.path.isfile(ref):
         with open(ref, encoding='utf-8') as f:
             return y2j(f.read())
-    r = git('show', f'{ref}:{DEF_PATH.format(purpose)}')
+    r = show(ref, DEF_PATH.format(purpose))
     return y2j(r.stdout) if r.returncode == 0 else None
 
 
@@ -87,7 +102,7 @@ def retired(ref, purpose):
         path = re.sub(r'\.yml$', '.retired.yml', ref)
         text = read(path) if os.path.isfile(path) else None
     else:
-        r = git('show', f'{ref}:{RETIRED_PATH.format(purpose)}')
+        r = show(ref, RETIRED_PATH.format(purpose))
         text = r.stdout if r.returncode == 0 else None
     return ((y2j(text) if text else None) or {}).get('codes') or []
 
@@ -238,8 +253,8 @@ def merged_options(ref, purpose):
         return set()
     path = RETIRED_PATH.format(purpose)
     merged, before = set(), {}
-    for sha in reversed(git('log', '--format=%H', ref, '--', path).stdout.split()):
-        r = git('show', f'{sha}:{path}')
+    for sha in reversed(git('log', '--format=%H', ref, '--', *paths(path)).stdout.split()):
+        r = show(sha, path)
         codes = ((y2j(r.stdout) if r.returncode == 0 and r.stdout.strip() else None) or {}).get('codes') or []
         now = {(l['question'], l['option']): l['to'] for l in codes if 'option' in l and l.get('to')}
         moved = {l['to']: l['question'] for l in codes if 'option' not in l and l.get('to')}
@@ -430,7 +445,7 @@ def interpretation_changed(d1, d2):
 def definition_commits(ref, purpose, since=None):
     # 커밋 시각(%cI)을 그 변경이 ref 에 들어온 시각으로 본다. main 은 릴리스마다 squash 커밋 하나다
     path = DEF_PATH.format(purpose)
-    lines = git('log', '--first-parent', '--format=%H%x1f%cI%x1f%s', ref, '--', path).stdout.splitlines()
+    lines = git('log', '--first-parent', '--format=%H%x1f%cI%x1f%s', ref, '--', *paths(path)).stdout.splitlines()
     for line in lines:
         sha, time, subject = line.split('\x1f', 2)
         time = utc(time)

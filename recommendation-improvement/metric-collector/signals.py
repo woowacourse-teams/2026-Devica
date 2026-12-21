@@ -388,7 +388,7 @@ def survey_history(ref, purpose, since=None):
 
 def main_commits(purpose):
     # main 에서 정의서가 바뀐 커밋 [(유닉스 초, sha, 제목)], 오래된 것부터
-    lines = git('log', '--first-parent', '--format=%H%x1f%cI%x1f%s', MAIN, '--', DEF_PATH.format(purpose)).stdout.splitlines()
+    lines = git('log', '--first-parent', '--format=%H%x1f%cI%x1f%s', MAIN, '--', *paths(DEF_PATH.format(purpose))).stdout.splitlines()
     return [(ts(utc(t)), sha, subject) for sha, t, subject in (l.split('\x1f', 2) for l in reversed(lines))]
 
 
@@ -398,7 +398,7 @@ def survey_version(ref, purpose):
         with open(ref, 'rb') as f:
             raw = f.read()
     else:
-        raw = subprocess.run(['git', '-C', repo(), 'show', f'{ref}:{DEF_PATH.format(purpose)}'], capture_output=True).stdout
+        raw = show(ref, DEF_PATH.format(purpose), text=False).stdout
     return hashlib.sha256(raw).hexdigest()[:12]
 
 
@@ -557,7 +557,11 @@ def survey(path, spec):
 
 
 def main_purposes():
-    out = git('ls-tree', '--name-only', f'{MAIN}:{os.path.dirname(DEF_PATH)}').stdout.split()
+    for d in paths(os.path.dirname(DEF_PATH)):
+        r = git('ls-tree', '--name-only', f'{MAIN}:{d}')
+        if r.returncode == 0:
+            break
+    out = r.stdout.split()
     return [f[:-4] for f in out if f.endswith('.yml') and not f.endswith('.retired.yml')]
 
 

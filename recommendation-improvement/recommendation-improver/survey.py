@@ -302,8 +302,8 @@ def retired_history(ref, purpose):
     # ref 이력에서 지운 코드 목록 파일의 모든 판의 줄. 기한이 지나 지운 줄도 남는다
     path = C.RETIRED_PATH.format(purpose)
     lines = []
-    for sha in C.git('log', '--format=%H', ref, '--', path).stdout.split():
-        r = C.git('show', f'{sha}:{path}')
+    for sha in C.git('log', '--format=%H', ref, '--', *C.paths(path)).stdout.split():
+        r = C.show(sha, path)
         if r.returncode == 0 and r.stdout.strip():
             lines += (C.y2j(r.stdout) or {}).get('codes') or []
     return lines
@@ -473,7 +473,7 @@ def rewrite_named(path, d, lines, on):
 
 
 def snapshot_path(wt, purpose):
-    return os.path.join(wt, 'src/test/resources/recommendation', purpose.lower().replace('_', '-') + '-snapshot.json')
+    return os.path.join(wt, 'backend/src/test/resources/recommendation', purpose.lower().replace('_', '-') + '-snapshot.json')
 
 
 def survey_apply(plan_path, wt):

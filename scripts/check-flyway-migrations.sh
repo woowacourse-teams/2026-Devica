@@ -28,7 +28,7 @@ TARGET_SHA=$(git rev-parse --verify --quiet --end-of-options "${TARGET_REF}^{com
 # 공백 변경(M)과 심볼릭 링크 등 파일 유형 변경(T)도 차단한다.
 CHANGED_FILES=$(git diff --no-ext-diff --no-textconv --no-renames --name-only \
   --diff-filter=MDT "$BASE_SHA" "$TARGET_SHA" -- \
-  ':(glob)src/main/resources/db/migration/**/V*.sql') ||
+  ':(glob)backend/src/main/resources/db/migration/**/V*.sql') ||
   fail 'Git 변경 내역을 읽지 못했습니다.'
 
 if [ -n "$CHANGED_FILES" ]; then

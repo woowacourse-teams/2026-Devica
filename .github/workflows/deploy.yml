@@ -51,7 +51,7 @@ jobs:
           MYSQL_DATABASE: devica_test
           TZ: Asia/Seoul
         ports:
-          # ci.yml 과 같다. src/test/resources/application.yml 의 TEST_DB_PORT 와 맞춰져 있다.
+          # ci.yml 과 같다. backend/src/test/resources/application.yml 의 TEST_DB_PORT 와 맞춰져 있다.
           - 3307:3306
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
@@ -96,6 +96,7 @@ jobs:
       # bootJar 가 아니라 build 를 쓴다. main 에 합쳐진 트리는 CI 가 검증한 적 없는 조합일 수 있다.
       - name: 빌드 및 테스트
         if: steps.tag.outputs.rollback == 'false'
+        working-directory: backend
         run: ./gradlew build
 
       - name: 이미지 빌드와 배포 번들 만들기
@@ -103,7 +104,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          docker build -t "devica:${IMAGE_TAG}" .
+          docker build -t "devica:${IMAGE_TAG}" backend
           mkdir -p bundle
           docker save "devica:${IMAGE_TAG}" -o bundle/image.tar
           echo "${IMAGE_TAG}" > bundle/image-tag.txt
