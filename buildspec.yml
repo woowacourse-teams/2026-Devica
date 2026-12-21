@@ -60,14 +60,13 @@ phases:
 
   post_build:
     commands:
-      - chmod +x scripts/*.sh
+      # 서버 구성은 backend/ 에 있지만 번들 루트에 두어야 appspec.yml 과 서버의 경로가 그대로 맞는다
+      - mkdir -p bundle
+      - cp appspec.yml image.tar image-tag.txt backend/docker-compose.server.yml bundle/
+      - cp -r backend/monitoring backend/nginx backend/scripts bundle/
+      - chmod +x bundle/scripts/*.sh
 
 artifacts:
+  base-directory: bundle
   files:
-    - appspec.yml
-    - image.tar
-    - image-tag.txt
-    - docker-compose.server.yml
-    - monitoring/*
-    - nginx/**/*
-    - scripts/*
+    - '**/*'

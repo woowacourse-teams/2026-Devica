@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0
 
       - name: 기존 Flyway 마이그레이션 변경 검사
-        run: sh scripts/check-flyway-migrations.sh "$BASE_SHA" HEAD
+        run: sh backend/scripts/check-flyway-migrations.sh "$BASE_SHA" HEAD
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
 
@@ -147,5 +147,5 @@ jobs:
       - name: Alloy 설정 검사
         run: |
           # 버전을 따로 적지 않고 서버 compose 파일에서 읽어, 서버를 올릴 때 함께 바뀌게 한다.
-          IMAGE=$(grep -oE 'grafana/alloy:[^[:space:]]+' docker-compose.server.yml)
-          docker run --rm -v "$PWD/monitoring:/etc/alloy:ro" "$IMAGE" validate /etc/alloy/config.alloy
+          IMAGE=$(grep -oE 'grafana/alloy:[^[:space:]]+' backend/docker-compose.server.yml)
+          docker run --rm -v "$PWD/backend/monitoring:/etc/alloy:ro" "$IMAGE" validate /etc/alloy/config.alloy

@@ -1,6 +1,6 @@
 #!/bin/sh
 # 기준 커밋에 존재하는 버전 마이그레이션의 수정·삭제를 차단한다.
-# 사용법: sh scripts/check-flyway-migrations.sh <기준 커밋> [검사 커밋: HEAD]
+# 사용법: sh backend/scripts/check-flyway-migrations.sh <기준 커밋> [검사 커밋: HEAD]
 # 작업 트리가 아닌 커밋을 검사한다. PR 에서는 기준 브랜치와 병합 결과를 전달한다.
 set -eu
 
@@ -10,7 +10,7 @@ fail() {
 }
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || [ -z "$1" ]; then
-  printf '사용법: sh scripts/check-flyway-migrations.sh <기준 커밋> [검사 커밋: HEAD]\n' >&2
+  printf '사용법: sh backend/scripts/check-flyway-migrations.sh <기준 커밋> [검사 커밋: HEAD]\n' >&2
   exit 2
 fi
 

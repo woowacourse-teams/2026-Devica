@@ -3,7 +3,7 @@ name: Deploy (prod)
 # main 에 push 되면 운영 서버에 배포한다. 옛 계정의 CodePipeline 을 대신한다.
 #
 #   테스트 → arm64 이미지 빌드 → 번들(image.tar + 설정 파일)을 S3 에 업로드
-#   → OIDC 로 github-deploy-role 을 받아 SSM send-command 로 서버에서 scripts/remote-deploy.sh 실행
+#   → OIDC 로 github-deploy-role 을 받아 SSM send-command 로 서버에서 scripts/remote-deploy.sh(저장소의 backend/scripts/remote-deploy.sh) 실행
 #
 # 수동 실행(Run workflow)에 image_tag 를 넣으면 빌드 없이 그 태그의 번들을 다시 배포한다(롤백).
 # 번들은 버킷 수명 주기로 14일 뒤 지워지므로 그보다 오래된 태그로는 되돌릴 수 없다.
@@ -108,8 +108,8 @@ jobs:
           mkdir -p bundle
           docker save "devica:${IMAGE_TAG}" -o bundle/image.tar
           echo "${IMAGE_TAG}" > bundle/image-tag.txt
-          cp docker-compose.server.yml bundle/
-          cp -r monitoring nginx scripts bundle/
+          cp backend/docker-compose.server.yml bundle/
+          cp -r backend/monitoring backend/nginx backend/scripts bundle/
           chmod +x bundle/scripts/*.sh
           tar -cf "bundle-${IMAGE_TAG}.tar" -C bundle .
           ls -lh "bundle-${IMAGE_TAG}.tar"
