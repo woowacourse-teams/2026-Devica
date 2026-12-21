@@ -20,15 +20,13 @@ public class FaqController {
 
     @GetMapping("/faqs")
     public ResponseEntity<List<FaqSummaryResponse>> findServiceFaqs() {
-        List<FaqSummaryResponse> faqs = faqService.findPublishedServiceFaqs().stream()
-            .map(FaqSummaryResponse::from)
-            .toList();
+        List<FaqSummaryResponse> faqs = faqService.findPublishedServiceFaqs();
         return ResponseEntity.ok().body(faqs);
     }
 
     @GetMapping("/faqs/{slug}")
     public ResponseEntity<FaqDetailResponse> findFaqBySlug(@PathVariable String slug) {
-        FaqDetailResponse faqDetailResponse = FaqDetailResponse.from(faqService.findPublishedFaqBySlug(slug));
+        FaqDetailResponse faqDetailResponse = faqService.findPublishedFaqBySlug(slug);
         return ResponseEntity.ok().body(faqDetailResponse);
     }
 
@@ -37,9 +35,7 @@ public class FaqController {
         @PathVariable String categoryCode,
         @PathVariable String purposeCode
     ) {
-        List<FaqSummaryResponse> faqs = faqService.findPublishedFaqsBy(categoryCode, purposeCode).stream()
-            .map(FaqSummaryResponse::from)
-            .toList();
+        List<FaqSummaryResponse> faqs = faqService.findPublishedFaqsBy(categoryCode, purposeCode);
         return ResponseEntity.ok().body(faqs);
     }
 }

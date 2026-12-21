@@ -2,7 +2,6 @@ package com.wrb.devica.recommendation.presentation;
 
 import com.wrb.devica.recommendation.application.RecommendationService;
 import com.wrb.devica.recommendation.application.dto.RecommendationResponse;
-import com.wrb.devica.recommendation.domain.Recommendation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -24,7 +23,7 @@ public class RecommendationController {
         @PathVariable String purposeCode,
         @RequestParam MultiValueMap<String, String> answers
     ) {
-        Recommendation recommendation = recommendationService.recommend(purposeCode, answers);
-        return ResponseEntity.ok().body(RecommendationResponse.from(recommendation));
+        RecommendationResponse recommendationResponse = recommendationService.recommend(purposeCode, answers);
+        return ResponseEntity.ok().body(recommendationResponse);
     }
 }

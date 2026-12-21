@@ -1,13 +1,14 @@
 package com.wrb.devica.recommendation.application;
 
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
+import com.wrb.devica.recommendation.application.dto.RecommendationResponse;
+import com.wrb.devica.recommendation.application.dto.SurveyStepsResponse;
 import com.wrb.devica.recommendation.domain.Judgement;
 import com.wrb.devica.recommendation.domain.LaptopRecommender;
 import com.wrb.devica.recommendation.domain.Recommendation;
 import com.wrb.devica.recommendation.domain.RecommendationDefinition;
 import com.wrb.devica.recommendation.domain.RecommendationDefinitions;
 import com.wrb.devica.recommendation.domain.RecommendedSpec;
-import com.wrb.devica.recommendation.domain.Survey;
 import com.wrb.devica.recommendation.domain.SurveyResponse;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -24,7 +25,7 @@ public class RecommendationService {
     private final LaptopRecommender laptopRecommender;
     private final Clock clock;
 
-    public Recommendation recommend(String purposeCode, Map<String, List<String>> answers) {
+    public RecommendationResponse recommend(String purposeCode, Map<String, List<String>> answers) {
         UsagePurposeCode usagePurposeCode = UsagePurposeCode.from(purposeCode);
         RecommendationDefinition purpose = recommendationDefinitions.get(usagePurposeCode);
         SurveyResponse response = SurveyResponse.from(answers, purpose.survey(), LocalDate.now(clock));
@@ -35,10 +36,10 @@ public class RecommendationService {
             os -> Judgement.judge(purpose.rules(), purpose.notes(), response, os).withBasis(purpose.basisOf(os)),
             conditions);
 
-        return new Recommendation(specs, response.outdated());
+        return RecommendationResponse.from(new Recommendation(specs, response.outdated()));
     }
 
-    public Survey findSurvey(String purposeCode) {
-        return recommendationDefinitions.get(UsagePurposeCode.from(purposeCode)).survey();
+    public SurveyStepsResponse findSurvey(String purposeCode) {
+        return SurveyStepsResponse.from(recommendationDefinitions.get(UsagePurposeCode.from(purposeCode)).survey());
     }
 }

@@ -15,6 +15,7 @@ import com.wrb.devica.common.exception.BusinessErrorCode;
 import com.wrb.devica.common.exception.BusinessException;
 import com.wrb.devica.fixture.LaptopFixture.LaptopBuilder;
 import com.wrb.devica.product.application.dto.PageCondition;
+import com.wrb.devica.product.application.dto.ProductDetailResponse;
 import com.wrb.devica.product.domain.Cpu;
 import com.wrb.devica.product.domain.CpuRepository;
 import com.wrb.devica.product.domain.Gpu;
@@ -24,14 +25,14 @@ import com.wrb.devica.product.domain.LaptopRepository;
 import com.wrb.devica.product.infrastructure.persistence.QuerydslLaptopQueryRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 @JpaSliceTest
-@Import({ProductService.class, ProductImageUrlResolver.class, QuerydslLaptopQueryRepository.class})
+@Import({ProductService.class, ProductOfferService.class, ProductImageUrlResolver.class,
+    QuerydslLaptopQueryRepository.class})
 class ProductServiceTest {
 
     @Autowired
@@ -93,6 +94,20 @@ class ProductServiceTest {
     }
 
     @Test
+    void 상세를_조회하면_제품_정보를_담아_반환한다() {
+        // given
+        Laptop laptop = laptopOf(laptop().name("노트북"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        ProductDetailResponse found = productService.findProductById(laptop.getId());
+
+        // then
+        assertThat(found.name()).isEqualTo("노트북");
+    }
+
+    @Test
     void 없는_id로_상세를_조회하면_예외가_발생한다() {
         //given
         entityManager.flush();
@@ -103,20 +118,6 @@ class ProductServiceTest {
             .isInstanceOf(BusinessException.class)
             .extracting(exception -> ((BusinessException) exception).getErrorCode())
             .isEqualTo(BusinessErrorCode.LAPTOP_NOT_FOUND);
-    }
-
-    @Test
-    void 상세를_조회하면_CPU_까지_채워서_반환한다() {
-        // given
-        Laptop laptop = laptopOf(laptop().name("노트북"));
-        entityManager.flush();
-        entityManager.clear();
-
-        // when
-        Laptop found = (Laptop) productService.findProductById(laptop.getId());
-
-        // then
-        assertThat(Hibernate.isInitialized(found.getCpu())).isTrue();
     }
 
     private Cpu saveCpu() {

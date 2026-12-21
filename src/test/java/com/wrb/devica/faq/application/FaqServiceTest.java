@@ -9,6 +9,8 @@ import com.wrb.devica.category.domain.ProductCategoryRepository;
 import com.wrb.devica.common.JpaSliceTest;
 import com.wrb.devica.common.exception.BusinessErrorCode;
 import com.wrb.devica.common.exception.BusinessException;
+import com.wrb.devica.faq.application.dto.FaqDetailResponse;
+import com.wrb.devica.faq.application.dto.FaqSummaryResponse;
 import com.wrb.devica.faq.domain.Faq;
 import com.wrb.devica.faq.domain.FaqRepository;
 import com.wrb.devica.purpose.domain.UsagePurpose;
@@ -49,10 +51,10 @@ class FaqServiceTest {
         ));
 
         // when
-        List<Faq> found = faqService.findPublishedServiceFaqs();
+        List<FaqSummaryResponse> found = faqService.findPublishedServiceFaqs();
 
         // then
-        assertThat(found).extracting(Faq::getSlug)
+        assertThat(found).extracting(FaqSummaryResponse::slug)
             .containsExactly("first", "second");
     }
 
@@ -63,10 +65,10 @@ class FaqServiceTest {
         faqRepository.save(Faq.service(slug, "첫 번째 질문", "답변", true, 1));
 
         // when
-        Faq found = faqService.findPublishedFaqBySlug(slug);
+        FaqDetailResponse found = faqService.findPublishedFaqBySlug(slug);
 
         // then
-        assertThat(found.getSlug()).isEqualTo(slug);
+        assertThat(found.slug()).isEqualTo(slug);
     }
 
     @Test
@@ -113,17 +115,17 @@ class FaqServiceTest {
         faqRepository.save(Faq.service("home", "홈 질문", "답변", true, 0));
 
         // when
-        List<Faq> found = faqService.findPublishedFaqsBy(LAPTOP, BACKEND_DEVELOPMENT);
+        List<FaqSummaryResponse> found = faqService.findPublishedFaqsBy(LAPTOP, BACKEND_DEVELOPMENT);
 
         // then
-        assertThat(found).extracting(Faq::getSlug)
+        assertThat(found).extracting(FaqSummaryResponse::slug)
             .containsExactly("first", "second");
     }
 
     @Test
     void 조건에_맞는_공개_FAQ가_없으면_빈_목록을_반환한다() {
         // when
-        List<Faq> found = faqService.findPublishedFaqsBy(LAPTOP, BACKEND_DEVELOPMENT);
+        List<FaqSummaryResponse> found = faqService.findPublishedFaqsBy(LAPTOP, BACKEND_DEVELOPMENT);
 
         // then
         assertThat(found).isEmpty();

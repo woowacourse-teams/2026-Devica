@@ -19,8 +19,7 @@ public class UsagePurposeController {
 
     @GetMapping
     public ResponseEntity<List<UsagePurposeResponse>> findByCategory(@PathVariable String categoryCode) {
-        List<UsagePurposeResponse> usagePurposes = usagePurposeService.findByCategoryCode(categoryCode).stream()
-            .map(UsagePurposeResponse::from).toList();
+        List<UsagePurposeResponse> usagePurposes = usagePurposeService.findByCategoryCode(categoryCode);
         return ResponseEntity.ok().body(usagePurposes);
     }
 }

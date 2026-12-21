@@ -7,13 +7,13 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.wrb.devica.common.exception.BusinessErrorCode;
 import com.wrb.devica.common.exception.BusinessException;
-import com.wrb.devica.product.domain.SpecValue;
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
-import com.wrb.devica.recommendation.application.dto.RecommendationResponse;
+import com.wrb.devica.recommendation.application.dto.RecommendationResponse.ItemResponse;
+import com.wrb.devica.recommendation.application.dto.RecommendationResponse.SpecResponse;
 import com.wrb.devica.recommendation.domain.InputType;
 import com.wrb.devica.recommendation.domain.Option;
 import com.wrb.devica.recommendation.domain.Question;
-import com.wrb.devica.recommendation.domain.RecommendedSpec;
+import com.wrb.devica.recommendation.domain.RecommendationDefinitions;
 import com.wrb.devica.recommendation.domain.Step;
 import com.wrb.devica.recommendation.domain.Survey;
 import com.wrb.devica.recommendation.domain.SurveyResponse;
@@ -56,18 +56,20 @@ class RecommendationServiceTest {
     @Autowired
     private RecommendationService recommendationService;
 
+    @Autowired
+    private RecommendationDefinitions recommendationDefinitions;
+
     @ParameterizedTest
     @EnumSource(UsagePurposeCode.class)
     void 모든_사용_목적은_항목마다_기본_근거를_갖춘_권장_사양을_반환한다(UsagePurposeCode purpose) {
         // given & when
-        List<RecommendedSpec> recommendedSpecs = recommendationService.recommend(purpose.name(), Map.of()).specs();
+        List<SpecResponse> recommendedSpecs = recommendationService.recommend(purpose.name(), Map.of()).specs();
 
         // then
         assertThat(recommendedSpecs).isNotEmpty().allSatisfy(recommended -> {
-            List<SpecValue> values = recommended.spec().values();
-            assertThat(values).isNotEmpty();
-            assertThat(values).allSatisfy(value ->
-                assertThat(recommended.itemBasis().get(value.code())).isNotNull());
+            List<ItemResponse> items = recommended.items();
+            assertThat(items).isNotEmpty();
+            assertThat(items).allSatisfy(item -> assertThat(item.basis()).isNotNull());
         });
     }
 
@@ -151,7 +153,7 @@ class RecommendationServiceTest {
     void 스냅숏의_답변_조합을_노출_조건에_맞게_새로_만든다() throws Exception {
         for (UsagePurposeCode purpose : UsagePurposeCode.values()) {
             // given
-            Survey survey = recommendationService.findSurvey(purpose.name());
+            Survey survey = recommendationDefinitions.get(purpose).survey();
             Random random = new Random(SNAPSHOT_SEED);
 
             // when
@@ -170,7 +172,9 @@ class RecommendationServiceTest {
                     continue;
                 }
                 List<?> specs = recommendationService.recommend(purpose.name(), answers).specs().stream()
-                    .map(recommended -> List.of(recommended.spec().values(), recommended.preferred()))
+                    .map(recommended -> List.of(
+                        recommended.items().stream().map(item -> List.of(item.code(), item.value())).toList(),
+                        recommended.preferred()))
                     .toList();
                 if (countBySpecs.merge(specs, 1, Integer::sum) <= CASES_PER_SPECS) {
                     cases.add(new SnapshotCase(null, answers, recommend(purpose, answers)));
@@ -210,8 +214,7 @@ class RecommendationServiceTest {
     }
 
     private JsonNode recommend(UsagePurposeCode purpose, Map<String, List<String>> answers) {
-        JsonNode response = MAPPER.valueToTree(RecommendationResponse.from(
-            recommendationService.recommend(purpose.name(), answers)));
+        JsonNode response = MAPPER.valueToTree(recommendationService.recommend(purpose.name(), answers));
         response.get("specs").forEach(spec -> spec.get("items").forEach(item -> ((ObjectNode) item).remove("basis")));
         return response;
     }

@@ -2,7 +2,6 @@ package com.wrb.devica.recommendation.presentation;
 
 import com.wrb.devica.recommendation.application.RecommendationService;
 import com.wrb.devica.recommendation.application.dto.SurveyStepsResponse;
-import com.wrb.devica.recommendation.domain.Survey;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +18,7 @@ public class SurveyController {
 
     @GetMapping
     public ResponseEntity<SurveyStepsResponse> findSurvey(@PathVariable String purposeCode) {
-        Survey survey = recommendationService.findSurvey(purposeCode);
-        SurveyStepsResponse surveyStepsResponse = SurveyStepsResponse.from(survey);
+        SurveyStepsResponse surveyStepsResponse = recommendationService.findSurvey(purposeCode);
         return ResponseEntity.ok().body(surveyStepsResponse);
     }
 }
