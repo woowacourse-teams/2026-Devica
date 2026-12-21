@@ -8,6 +8,7 @@ import com.wrb.devica.product.domain.GpuTier;
 import com.wrb.devica.product.domain.LaptopSpec;
 import com.wrb.devica.product.domain.Os;
 import com.wrb.devica.product.domain.SpecValue;
+import com.wrb.devica.recommendation.infrastructure.RecommendationDefinitionReader;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class LaptopRecommenderTest {
 
-    private static final LaptopInterpretation INTERPRETATION = RecommendationDefinition.read(
+    private static final LaptopInterpretation INTERPRETATION = RecommendationDefinitionReader.readDefinition(
         LaptopRecommenderTest.class.getResourceAsStream("/recommendation/purposes/BACKEND_DEVELOPMENT.yml"))
         .interpretation();
 

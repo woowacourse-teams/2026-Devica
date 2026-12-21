@@ -2,6 +2,7 @@ package com.wrb.devica.recommendation.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.wrb.devica.recommendation.infrastructure.RecommendationDefinitionReader;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -12,12 +13,12 @@ import org.junit.jupiter.api.Test;
 class RecommendationDefinitionValidatorTest {
 
     private static RecommendationDefinition read(String yaml) {
-        return RecommendationDefinition.read(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+        return RecommendationDefinitionReader.readDefinition(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static RecommendationDefinition read(String yaml, String retiredYaml) {
         return read(yaml).withRetired(
-            RetiredCodes.read(new ByteArrayInputStream(retiredYaml.getBytes(StandardCharsets.UTF_8))));
+            RecommendationDefinitionReader.readRetired(new ByteArrayInputStream(retiredYaml.getBytes(StandardCharsets.UTF_8))));
     }
 
     @Test

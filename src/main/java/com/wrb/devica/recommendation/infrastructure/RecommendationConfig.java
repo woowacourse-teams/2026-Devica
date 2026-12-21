@@ -1,19 +1,14 @@
 package com.wrb.devica.recommendation.infrastructure;
 
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
-import com.wrb.devica.recommendation.domain.LaptopCondition;
-import com.wrb.devica.recommendation.domain.LaptopRequirement;
 import com.wrb.devica.recommendation.domain.RecommendationDefinition;
 import com.wrb.devica.recommendation.domain.RecommendationDefinitions;
 import com.wrb.devica.recommendation.domain.RetiredCodes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
@@ -32,21 +27,14 @@ public class RecommendationConfig {
             purposes.put(code, read(code).withRetired(readRetired(code)));
         }
 
-        Set<String> requirements = Arrays.stream(LaptopRequirement.values())
-            .map(Enum::name)
-            .collect(Collectors.toSet());
-
-        Map<String, Set<String>> conditions = Arrays.stream(LaptopCondition.values())
-            .collect(Collectors.toMap(Enum::name, LaptopCondition::allowedValues));
-
-        return new RecommendationDefinitions(purposes, requirements, conditions);
+        return RecommendationDefinitions.of(purposes);
     }
 
     private RecommendationDefinition read(UsagePurposeCode code) {
         String path = PURPOSE_PATH.formatted(code);
 
         try (InputStream input = new ClassPathResource(path).getInputStream()) {
-            return RecommendationDefinition.read(input);
+            return RecommendationDefinitionReader.readDefinition(input);
         } catch (IOException e) {
             throw new UncheckedIOException("추천 콘텐츠 파일을 읽지 못했습니다: " + path, e);
         }
@@ -60,7 +48,7 @@ public class RecommendationConfig {
         }
 
         try (InputStream input = resource.getInputStream()) {
-            return RetiredCodes.read(input);
+            return RecommendationDefinitionReader.readRetired(input);
         } catch (IOException e) {
             throw new UncheckedIOException("지운 코드 목록 파일을 읽지 못했습니다: " + resource.getPath(), e);
         }

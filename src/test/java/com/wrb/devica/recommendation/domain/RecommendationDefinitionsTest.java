@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
+import com.wrb.devica.recommendation.infrastructure.RecommendationDefinitionReader;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class RecommendationDefinitionsTest {
 
     private static RecommendationDefinition read(String yaml) {
-        return RecommendationDefinition.read(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+        return RecommendationDefinitionReader.readDefinition(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

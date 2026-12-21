@@ -2,13 +2,26 @@ package com.wrb.devica.recommendation.domain;
 
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class RecommendationDefinitions {
 
     private final Map<UsagePurposeCode, RecommendationDefinition> purposes;
+
+    public static RecommendationDefinitions of(Map<UsagePurposeCode, RecommendationDefinition> purposes) {
+        Set<String> requirements = Arrays.stream(LaptopRequirement.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
+
+        Map<String, Set<String>> conditions = Arrays.stream(LaptopCondition.values())
+            .collect(Collectors.toMap(Enum::name, LaptopCondition::allowedValues));
+
+        return new RecommendationDefinitions(purposes, requirements, conditions);
+    }
 
     public RecommendationDefinitions(Map<UsagePurposeCode, RecommendationDefinition> purposes,
                                      Set<String> requirements, Map<String, Set<String>> conditions) {
