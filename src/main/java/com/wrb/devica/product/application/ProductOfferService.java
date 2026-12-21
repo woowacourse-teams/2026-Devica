@@ -27,7 +27,7 @@ public class ProductOfferService {
     private final ProductMinPriceRepository productMinPriceRepository;
 
     // 상세에 보여줄 판매처. 일시품절·품절·단종 판매처도 품절 전 마지막 가격과 상태를 함께 보여준다.
-    public List<ProductOffer> findDisplayedOffers(Long productId) {
+    List<ProductOffer> findDisplayedOffers(Long productId) {
         return productOfferRepository.findAllByProductIdOrderByPriceAscIdAsc(productId);
     }
 

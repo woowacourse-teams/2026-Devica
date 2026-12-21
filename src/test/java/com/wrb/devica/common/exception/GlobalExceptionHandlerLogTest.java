@@ -9,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.wrb.devica.common.ConnectionRequestLimitExceededException;
 import com.wrb.devica.faq.application.FaqService;
 import com.wrb.devica.faq.presentation.FaqController;
-import com.wrb.devica.product.application.ProductImageUrlResolver;
-import com.wrb.devica.product.application.ProductOfferService;
 import com.wrb.devica.product.application.ProductService;
 import com.wrb.devica.product.presentation.ProductController;
 import org.hibernate.exception.JDBCConnectionException;
@@ -36,12 +34,6 @@ class GlobalExceptionHandlerLogTest {
 
     @MockitoBean
     private ProductService productService;
-
-    @MockitoBean
-    private ProductOfferService productOfferService;
-
-    @MockitoBean
-    private ProductImageUrlResolver productImageUrlResolver;
 
     @Test
     void 처리하지_못한_예외는_trace_id와_error_type이_담긴_ERROR_로그로_남는다(CapturedOutput output) throws Exception {
