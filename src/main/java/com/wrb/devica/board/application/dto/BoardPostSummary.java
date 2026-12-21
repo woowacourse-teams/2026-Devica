@@ -1,4 +1,4 @@
-package com.wrb.devica.board.domain;
+package com.wrb.devica.board.application.dto;
 
 import java.time.LocalDateTime;
 

@@ -1,8 +1,8 @@
 package com.wrb.devica.product.application;
 
 import com.wrb.devica.common.config.CacheConfig;
+import com.wrb.devica.product.application.dto.PriceRefreshTarget;
 import com.wrb.devica.product.domain.OfferStatus;
-import com.wrb.devica.product.domain.PriceRefreshTarget;
 import com.wrb.devica.product.domain.ProductMinPriceRepository;
 import com.wrb.devica.product.domain.ProductOffer;
 import com.wrb.devica.product.domain.ProductOfferRepository;
@@ -23,6 +23,7 @@ public class ProductOfferService {
         List.of(OfferStatus.ON_SALE, OfferStatus.TEMPORARILY_SOLD_OUT);
 
     private final ProductOfferRepository productOfferRepository;
+    private final ProductOfferQueryRepository productOfferQueryRepository;
     private final ProductMinPriceRepository productMinPriceRepository;
 
     // 상세에 보여줄 판매처. 일시품절·품절·단종 판매처도 품절 전 마지막 가격과 상태를 함께 보여준다.
@@ -32,7 +33,7 @@ public class ProductOfferService {
 
     // 일시품절은 재입고될 수 있어 갱신 대상에 넣는다. 품절·단종은 판매가 끝나 확인하지 않는다.
     public List<PriceRefreshTarget> findCoupangPriceRefreshTargets() {
-        return productOfferRepository.findCoupangPriceRefreshTargets(REFRESHABLE_STATUSES);
+        return productOfferQueryRepository.findCoupangPriceRefreshTargets(REFRESHABLE_STATUSES);
     }
 
     @Transactional

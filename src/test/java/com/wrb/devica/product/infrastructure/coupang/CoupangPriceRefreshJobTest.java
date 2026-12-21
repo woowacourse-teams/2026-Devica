@@ -18,7 +18,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.wrb.devica.product.domain.PriceRefreshTarget;
+import com.wrb.devica.product.application.dto.PriceRefreshTarget;
 import com.wrb.devica.product.domain.OfferStatus;
 import com.wrb.devica.product.application.ProductOfferService;
 import com.wrb.devica.product.application.ProductOfferService.PriceRefreshResult;

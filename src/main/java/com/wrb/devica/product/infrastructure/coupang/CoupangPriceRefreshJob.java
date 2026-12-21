@@ -1,7 +1,7 @@
 package com.wrb.devica.product.infrastructure.coupang;
 
 import com.wrb.devica.product.domain.OfferStatus;
-import com.wrb.devica.product.domain.PriceRefreshTarget;
+import com.wrb.devica.product.application.dto.PriceRefreshTarget;
 import com.wrb.devica.product.application.ProductOfferService;
 import com.wrb.devica.product.application.ProductOfferService.PriceRefreshResult;
 import java.time.Clock;

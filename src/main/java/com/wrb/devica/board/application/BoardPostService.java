@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BoardPostService {
 
     private final BoardPostRepository boardPostRepository;
+    private final BoardPostQueryRepository boardPostQueryRepository;
     private final UsagePurposeRepository usagePurposeRepository;
 
     @Transactional
@@ -36,7 +37,7 @@ public class BoardPostService {
     public Slice<BoardPostSummaryResponse> findPosts(String categoryCode, String purposeCode,
                                                      BoardPostPageCondition pageCondition) {
         UsagePurpose usagePurpose = findUsagePurpose(categoryCode, purposeCode);
-        return boardPostRepository.findSummariesByUsagePurposeId(
+        return boardPostQueryRepository.findSummariesByUsagePurposeId(
             usagePurpose.getId(), PageRequest.of(pageCondition.page(), pageCondition.size())
         ).map(BoardPostSummaryResponse::from);
     }
