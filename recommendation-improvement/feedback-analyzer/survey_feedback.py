@@ -139,7 +139,7 @@ def survey_state(ref, issues_path, comments_path, prs_path=None):
 
 
 def version_commit(ref, purpose, version):
-    # 설문 버전은 정의서 파일 바이트의 SHA-256 앞 12자다(RecommendationDefinition)
+    # 설문 버전은 정의서 파일 바이트의 SHA-256 앞 12자다(RecommendationDefinitionReader)
     path = C.DEF_PATH.format(purpose)
     for sha in C.git('log', '--format=%H', ref, '--', path).stdout.split():
         blob = subprocess.run(['git', '-C', C.repo(), 'show', f'{sha}:{path}'], capture_output=True).stdout

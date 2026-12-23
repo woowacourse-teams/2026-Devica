@@ -10,11 +10,11 @@ import static org.hamcrest.Matchers.not;
 import com.wrb.devica.common.E2ETest;
 import com.wrb.devica.product.domain.Os;
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
-import com.wrb.devica.recommendation.domain.Condition.Selected;
-import com.wrb.devica.recommendation.domain.LaptopCondition;
-import com.wrb.devica.recommendation.domain.Question;
-import com.wrb.devica.recommendation.domain.RecommendationDefinition;
-import com.wrb.devica.recommendation.domain.RecommendationDefinitions;
+import com.wrb.devica.recommendation.domain.definition.RecommendationDefinition;
+import com.wrb.devica.recommendation.domain.definition.RecommendationDefinitions;
+import com.wrb.devica.recommendation.domain.spec.LaptopCondition;
+import com.wrb.devica.recommendation.domain.survey.Condition.Selected;
+import com.wrb.devica.recommendation.domain.survey.Question;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

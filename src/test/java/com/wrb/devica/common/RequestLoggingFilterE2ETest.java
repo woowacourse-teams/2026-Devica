@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.wrb.devica.faq.domain.Faq;
-import com.wrb.devica.faq.repository.FaqRepository;
+import com.wrb.devica.faq.domain.FaqRepository;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -6,14 +6,14 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
-import com.wrb.devica.board.dto.BoardPostCreateRequest;
+import com.wrb.devica.board.application.dto.BoardPostCreateRequest;
 import com.wrb.devica.category.domain.ProductCategory;
 import com.wrb.devica.category.domain.ProductCategoryCode;
-import com.wrb.devica.category.repository.ProductCategoryRepository;
+import com.wrb.devica.category.domain.ProductCategoryRepository;
 import com.wrb.devica.common.E2ETest;
 import com.wrb.devica.purpose.domain.UsagePurpose;
 import com.wrb.devica.purpose.domain.UsagePurposeCode;
-import com.wrb.devica.purpose.repository.UsagePurposeRepository;
+import com.wrb.devica.purpose.domain.UsagePurposeRepository;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;

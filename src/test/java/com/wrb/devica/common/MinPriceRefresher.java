@@ -1,6 +1,6 @@
 package com.wrb.devica.common;
 
-import com.wrb.devica.product.repository.ProductMinPriceRepository;
+import com.wrb.devica.product.domain.ProductMinPriceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;

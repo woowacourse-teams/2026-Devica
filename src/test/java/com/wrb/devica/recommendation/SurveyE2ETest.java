@@ -9,10 +9,11 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import com.wrb.devica.common.E2ETest;
-import com.wrb.devica.recommendation.domain.Question;
-import com.wrb.devica.recommendation.domain.Step;
-import com.wrb.devica.recommendation.domain.Survey;
-import com.wrb.devica.recommendation.service.RecommendationService;
+import com.wrb.devica.purpose.domain.UsagePurposeCode;
+import com.wrb.devica.recommendation.domain.definition.RecommendationDefinitions;
+import com.wrb.devica.recommendation.domain.survey.Question;
+import com.wrb.devica.recommendation.domain.survey.Step;
+import com.wrb.devica.recommendation.domain.survey.Survey;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,12 +23,12 @@ class SurveyE2ETest extends E2ETest {
     private static final String PURPOSE = "BACKEND_DEVELOPMENT";
 
     @Autowired
-    private RecommendationService recommendationService;
+    private RecommendationDefinitions recommendationDefinitions;
 
     @Test
     void 설문을_조회하면_정의서의_질문을_단계별로_받는다() {
         // given
-        Survey survey = recommendationService.findSurvey(PURPOSE);
+        Survey survey = recommendationDefinitions.get(UsagePurposeCode.from(PURPOSE)).survey();
         List<List<String>> questionCodes = survey.steps().stream()
             .map(step -> step.questions().stream().map(Question::code).toList())
             .toList();
